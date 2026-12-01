@@ -18,7 +18,7 @@
 <meta property="og:image" content="https://manticglow.github.io/betomix/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"بيتومكس — شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة","alternateName":"Betomix","description":"توريد خرسانة جاهزة بجميع الدرجات، مضخات، وخلطات خاصة","url":"https://manticglow.github.io/betomix/","image":"https://manticglow.github.io/betomix/og.jpg"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"بيتومكس — شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة","alternateName":"Betomix","description":"خرسانة جاهزة، بلوك، بردورات، انترلوك، رمل وبحص — المدينة المنورة","address":{"@type":"PostalAddress","addressLocality":"المدينة المنورة","addressCountry":"SA","streetAddress":"المدن الصناعية، شارع 87"},"url":"https://manticglow.github.io/betomix/","image":"https://manticglow.github.io/betomix/og.jpg"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -94,7 +94,7 @@ header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.72);backdro
 .ab p{font-size:19px;color:#424245;line-height:1.75}
 .ab p+p{margin-top:18px}
 .vm{display:grid;gap:16px}
-.vm div{background:#fff;border-radius:22px;padding:26px 26px}
+.vm div{background:var(--g);border-radius:22px;padding:26px 26px}
 .vm b{font-size:20px;font-weight:800;display:block;margin-bottom:6px}
 .vm span{color:var(--mute)}
 .vals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:56px;text-align:center}
@@ -103,6 +103,15 @@ header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.72);backdro
 .vals strong i{font-style:normal;color:var(--or)}
 .vals span{color:var(--mute)}
 @media(max-width:760px){.ab{grid-template-columns:minmax(0,1fr)}.vals{grid-template-columns:minmax(0,1fr)}}
+/* products */
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:48px}
+.pc{background:#fff;border-radius:var(--r);padding:28px 26px;display:flex;flex-direction:column;gap:8px}
+.pc svg{width:120px;height:80px;margin-bottom:8px}
+.pc h3{font-size:22px;font-weight:800}.pc p{color:var(--mute);font-size:16px}
+.pc.dk{background:#1D1D1F;color:#F5F5F7}.pc.dk p{color:#A1A1A6}
+@media(max-width:860px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.ptypes{margin-top:40px;background:var(--g);border-radius:22px;padding:24px 28px;display:flex;flex-direction:column;gap:8px}.ptypes b{font-size:18px}.ptypes div{color:#424245;line-height:2}
 /* steps */
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:56px}
 .steps div{border-top:1px solid var(--line);padding-top:22px}
@@ -208,10 +217,10 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
   <div class="w nv">
     <a href="#top" aria-label="بيتومكس — الرئيسية"><svg width="96" height="31" viewBox="0 0 1128 362" role="img" aria-label="بيتومكس"><use href="#bm-logo" width="1128" height="551"/></svg></a>
     <nav id="nav" aria-label="القائمة الرئيسية">
-      <a href="#about">من نحن</a><a href="#services">الخدمات</a><a href="#grades">الدرجات</a><a href="#calc">حاسبة الكمية</a><a href="#faq">الأسئلة</a><a href="#quote">تواصل</a>
+      <a href="#about">من نحن</a><a href="#services">الخدمات</a><a href="#grades">الدرجات</a><a href="#calc">حاسبة الكمية</a><a href="#faq">الأسئلة</a><a href="#products">المنتجات</a><a href="#quote">تواصل</a><a href="portal.html" style="font-weight:700">بوابة العملاء</a>
     </nav>
     <div style="display:flex;align-items:center;gap:6px">
-      <a class="pill p-or" href="#quote">اطلب تسعيرة</a>
+      <a class="pill p-ol" href="portal.html">دخول</a><a class="pill p-or" href="#quote">اطلب تسعيرة</a>
       <button class="menu" id="menu" aria-label="فتح القائمة" aria-expanded="false" aria-controls="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
     </div>
   </div>
@@ -220,9 +229,9 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
 <main id="top">
 <section class="hero">
   <div class="w">
-    <span class="eb">بيتومكس للخرسانة الجاهزة</span>
+    <span class="eb">مصانع بيتومكس · المدينة المنورة</span>
     <h1>خرسانتك.<br><span>في موعدها.</span></h1>
-    <p class="sub">كل الدرجات، مضخات بأذرع، ومتابعة من المصنع حتى آخر متر مكعب في موقعك.</p>
+    <p class="sub">خرسانة جاهزة بكل الدرجات، ومنتجات أسمنتية من بلوك وانترلوك وبردورات، ورمل وبحص من مصانعنا مباشرة.</p>
     <div class="act">
       <a class="pill p-wa wa-link" data-msg="السلام عليكم، أبغى تسعيرة خرسانة جاهزة لمشروعي." href="#quote"><svg width="20" height="20" aria-hidden="true"><use href="#wa"/></svg>اطلب تسعيرتك على واتساب</a>
       <a class="more" href="#calc">احسب الكمية</a>
@@ -329,7 +338,22 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
   </div>
 </section>
 
-<section class="sec g" id="about">
+<section class="sec g" id="products">
+  <div class="w">
+    <div class="c"><span class="eb">المنتجات الأسمنتية والركام</span><h2 class="h rv">من مصانعنا.<br>إلى موقعك.</h2><p class="sub rv">إلى جانب الخرسانة الجاهزة، ننتج ونورّد مواد البناء الأساسية من وحداتنا الخاصة.</p></div>
+    <div class="pgrid">
+      <article class="pc rv"><svg viewBox="0 0 120 80" aria-hidden="true"><g fill="#8E8E93"><rect x="10" y="38" width="48" height="26" rx="3"/><rect x="62" y="38" width="48" height="26" rx="3"/><rect x="36" y="10" width="48" height="26" rx="3"/></g><g fill="#F5F5F7"><rect x="18" y="44" width="12" height="14" rx="2"/><rect x="38" y="44" width="12" height="14" rx="2"/><rect x="70" y="44" width="12" height="14" rx="2"/><rect x="90" y="44" width="12" height="14" rx="2"/><rect x="44" y="16" width="12" height="14" rx="2"/><rect x="64" y="16" width="12" height="14" rx="2"/></g></svg><h3>البلوك والطابوق</h3><p>بلوك أسمنتي مفرغ ومصمت بمقاسات مختلفة للجدران.</p></article>
+      <article class="pc rv"><svg viewBox="0 0 120 80" aria-hidden="true"><path d="M10 60h100v10H10z" fill="#636265"/><path d="M14 40h40l6 20H8z" fill="#8E8E93"/><path d="M62 40h40l6 20H56z" fill="#A1A1A6"/></svg><h3>البردورات</h3><p>بردورات خرسانية للأرصفة والطرق والمواقف.</p></article>
+      <article class="pc rv"><svg viewBox="0 0 120 80" aria-hidden="true"><g fill="#FD7B00"><path d="M10 20h24l6 10-6 10H10z"/><path d="M46 20h24l6 10-6 10H46z" fill="#636265"/><path d="M82 20h24l6 10-6 10H82z"/><path d="M28 44h24l6 10-6 10H28z" fill="#636265"/><path d="M64 44h24l6 10-6 10H64z"/></g></svg><h3>الانترلوك</h3><p>بلاط انترلوك للأحواش والممرات والساحات، بألوان متعددة.</p></article>
+      <article class="pc rv"><svg viewBox="0 0 120 80" aria-hidden="true"><path d="M10 66 Q40 18 60 22 Q82 18 110 66Z" fill="#E7D3B0"/><g fill="#CDB892"><circle cx="40" cy="52" r="2"/><circle cx="62" cy="40" r="2"/><circle cx="78" cy="56" r="2"/><circle cx="54" cy="58" r="2"/></g></svg><h3>الرمل المغسول</h3><p>من مغسلة الرمل التابعة لنا، نظيف وجاهز للخرسانة والبناء.</p></article>
+      <article class="pc rv"><svg viewBox="0 0 120 80" aria-hidden="true"><g fill="#8E8E93"><circle cx="30" cy="56" r="10"/><circle cx="52" cy="60" r="8"/><circle cx="70" cy="52" r="11"/><circle cx="92" cy="60" r="8"/><circle cx="44" cy="40" r="8"/><circle cx="66" cy="34" r="7"/><circle cx="84" cy="42" r="7"/></g></svg><h3>البحص (الحصى)</h3><p>من كسارة بيتومكس، بمقاسات مختلفة للخرسانة والأعمال الإنشائية.</p></article>
+      <article class="pc rv dk"><svg viewBox="0 0 120 80" aria-hidden="true"><g fill="#FD7B00"><rect x="14" y="20" width="16" height="44"/><rect x="36" y="10" width="16" height="54"/></g><rect x="58" y="40" width="50" height="24" fill="#636265"/><path d="M58 40l12-14h26l12 14z" fill="#8E8E93"/></svg><h3>وحداتنا</h3><p>مصنع الخرسانة والمنتجات الأسمنتية، مصنع البلوك والبردورة والانترلوك، مغسلة الرمل، كسارة البحص، ومحطة خرسانة بوادي الفرع.</p></article>
+    </div>
+    <div class="act"><a class="pill p-dk" href="#quote">اطلب منتجات</a><a class="more" href="portal.html">تابع طلبك من بوابة العملاء</a></div>
+  </div>
+</section>
+
+<section class="sec" id="about">
   <div class="w">
     <div class="c"><span class="eb">من نحن</span><h2 class="h rv">شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة.</h2></div>
     <div class="ab">
@@ -342,6 +366,7 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
         <div><b>رسالتنا</b><span>توريد خرسانة بجودة ثابتة وخدمة واضحة، تخلّي المقاول يركّز على البناء ونحن نهتم بالصبّة.</span></div>
       </div>
     </div>
+    <div class="ptypes rv"><b>نوعية المشاريع التي ورّدنا لها</b><div>سكك حديدية · مبانٍ حكومية وأمنية · محاكم · خزانات مياه · عبّارات · مدارس وكليات · ملاعب · مراكز صحية</div></div>
     <div class="vals">
       <div class="rv"><strong>صلابة<i>.</i></strong><span>خرسانة يُبنى عليها المشروع بثقة.</span></div>
       <div class="rv"><strong>دقّة<i>.</i></strong><span>خلطة مضبوطة، وتوريد في الموعد.</span></div>
@@ -429,8 +454,9 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
         <label>الجهة / الشركة (اختياري)<input id="qCo" autocomplete="organization"></label>
         <label>المدينة / الحي<input id="qCity" required></label>
         <label>تاريخ الصبّة المتوقع<input id="qDate" type="date"></label>
-        <label>الدرجة<select id="qGrade"><option>غير متأكد — أحتاج استشارة</option><option>C20</option><option>C25</option><option selected>C30</option><option>C35</option><option>C40</option><option>C45</option><option>C50</option></select></label>
-        <label>الكمية التقريبية (م³)<input id="qQty" type="number" inputmode="decimal" min="1"></label>
+        <label>نوع الطلب<select id="qKind"><option>خرسانة جاهزة</option><option>بلوك / طابوق</option><option>انترلوك</option><option>بردورات</option><option>رمل مغسول</option><option>بحص</option><option>أكثر من منتج</option></select></label>
+        <label>الدرجة (للخرسانة)<select id="qGrade"><option>غير متأكد — أحتاج استشارة</option><option>C20</option><option>C25</option><option selected>C30</option><option>C35</option><option>C40</option><option>C45</option><option>C50</option></select></label>
+        <label>الكمية التقريبية<input id="qQty" type="text" placeholder="مثال: 30 م³ أو 2000 حبة"></label>
         <label>وقت الصبّة المفضّل<select id="qTime"><option>صباحًا</option><option>ظهرًا</option><option>مساءً</option><option>ليلًا</option><option>مرن</option></select></label>
         <label>تحتاج مضخة؟<select id="qPump"><option>نعم</option><option>لا</option><option>غير متأكد</option></select></label>
         <label class="full">ملاحظات (اختياري)<textarea id="qNote" placeholder="مثال: صب سقف الدور الثاني، الوصول للموقع من الشارع الخلفي"></textarea></label>
@@ -451,8 +477,8 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
         <svg width="140" height="45" viewBox="0 0 1128 362" role="img" aria-label="بيتومكس"><use href="#bm-logo" width="1128" height="551"/></svg>
         <p style="margin-top:10px;max-width:42ch">خرسانة جاهزة بجميع الدرجات، مضخات، وخلطات خاصة — من المصنع إلى موقعك.</p>
       </div>
-      <div><h3>استكشف</h3><a href="#about">من نحن</a><a href="#services">الخدمات</a><a href="#grades">درجات الخرسانة</a><a href="#calc">حاسبة الكمية</a></div>
-      <div><h3>تواصل</h3><a class="wa-link" data-msg="السلام عليكم، عندي استفسار." href="#quote">واتساب</a><a href="#quote">اطلب تسعيرة</a><a href="#faq">الأسئلة الشائعة</a></div>
+      <div><h3>استكشف</h3><a href="#about">من نحن</a><a href="#services">الخدمات</a><a href="#grades">درجات الخرسانة</a><a href="#calc">حاسبة الكمية</a><a href="#products">المنتجات الأسمنتية</a></div>
+      <div><h3>تواصل</h3><a href="portal.html">بوابة العملاء</a><a class="wa-link" data-msg="السلام عليكم، عندي استفسار." href="#quote">واتساب</a><a href="#quote">اطلب تسعيرة</a><a href="#faq">الأسئلة الشائعة</a></div>
     </div>
     <div class="legal"><span>© <span id="yr">2026</span> شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة. جميع الحقوق محفوظة.</span><span>تصميم وتطوير: <a href="https://www.shaheendesign.sa">شاهين ديزاين</a></span></div>
   </div>
@@ -466,7 +492,7 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
 /* ===== الإعدادات: غيّر رقم الواتساب والعنوان هنا ===== */
 const CONFIG = {
   whatsapp: "966500000000",            // رقم الواتساب بالصيغة الدولية بدون + أو أصفار
-  address: "المصنع: يُحدَّد العنوان"     // يظهر أسفل نموذج الطلب
+  address: "المدينة المنورة — المدن الصناعية، شارع 87"     // يظهر أسفل نموذج الطلب
 };
 
 const $ = id => document.getElementById(id);
@@ -506,6 +532,8 @@ const faqs = [
   ["هل أحتاج مضخة؟", "غالبًا نعم للأسقف والأدوار العليا أو إذا كانت الخلاطة ما تقدر توصل لمكان الصب. فريقنا يساعدك تحدد."],
   ["وش الفرق بين الدرجات C30 و C40؟", "الرقم يمثل مقاومة الضغط المطلوبة. كل ما ارتفع الرقم زادت المقاومة، والدرجة المناسبة يحددها مهندس المشروع."],
   ["هل يجوز إضافة ماء للخلطة في الموقع؟", "إضافة الماء تقلل مقاومة الخرسانة. إذا طلبها العميل تُسجَّل على سند التسليم."],
+  ["هل أقدر أتابع طلبي؟", "نعم، من بوابة العملاء تشوف حالة طلبك خطوة بخطوة: عرض السعر، الجدولة، الحمولات في الطريق، سندات التسليم، ونتائج المكعبات والفواتير."],
+  ["هل توفرون بلوك وانترلوك ورمل وبحص؟", "نعم، من مصانعنا: البلوك والطابوق، البردورات، الانترلوك، الرمل المغسول، والبحص من الكسارة."],
   ["كيف أعرف الكمية اللي أحتاجها؟", "استخدم حاسبة الكمية في الموقع لتقدير مبدئي، والكمية النهائية تؤخذ من المخططات."]
 ];
 $("faqList").innerHTML = faqs.map(f => "<details><summary>" + f[0] + "</summary><p>" + f[1] + "</p></details>").join("");
@@ -527,8 +555,9 @@ calc();
 
 /* quote */
 function quoteMsg() {
-  const L = [["الاسم", $("qName").value], ["الجهة", $("qCo").value], ["المدينة / الحي", $("qCity").value], ["تاريخ الصبّة", $("qDate").value], ["الدرجة", $("qGrade").value], ["الكمية", $("qQty").value ? $("qQty").value + " م³" : ""], ["وقت الصبّة", $("qTime").value], ["مضخة", $("qPump").value], ["ملاحظات", $("qNote").value]];
-  return "السلام عليكم، طلب تسعيرة خرسانة جاهزة من الموقع:\n" + L.filter(x => x[1].trim()).map(x => "• " + x[0] + ": " + x[1].trim()).join("\n");
+  const isC = $("qKind").value === "خرسانة جاهزة";
+  const L = [["الاسم", $("qName").value], ["الجهة", $("qCo").value], ["المدينة / الحي", $("qCity").value], ["تاريخ الصبّة", $("qDate").value], ["نوع الطلب", $("qKind").value], ["الدرجة", $("qKind").value === "خرسانة جاهزة" ? $("qGrade").value : ""], ["الكمية", $("qQty").value], ["وقت الصبّة", isC ? $("qTime").value : ""], ["مضخة", isC ? $("qPump").value : ""], ["ملاحظات", $("qNote").value]];
+  return "السلام عليكم، طلب تسعيرة من موقع بيتومكس:\n" + L.filter(x => x[1].trim()).map(x => "• " + x[0] + ": " + x[1].trim()).join("\n");
 }
 function syncQ() { $("qSend").href = waUrl(quoteMsg()); ext($("qSend")); }
 const keep = ["qName", "qCo", "qCity"];
@@ -552,7 +581,7 @@ $("qSend").addEventListener("click", e => {
 /* nav: active link + mobile menu */
 const links = [...document.querySelectorAll(".nv nav a")];
 const secObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
-["about", "services", "grades", "calc", "faq", "quote"].forEach(id => secObs.observe($(id)));
+["about", "services", "products", "grades", "calc", "faq", "quote"].forEach(id => secObs.observe($(id)));
 addEventListener("scroll", () => { if (scrollY < 300) links.forEach(a => a.classList.remove("on")); }, { passive: true });
 const nav = $("nav"), mb = $("menu");
 mb.addEventListener("click", () => { const o = nav.classList.toggle("open"); mb.setAttribute("aria-expanded", o); });
