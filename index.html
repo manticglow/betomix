@@ -81,7 +81,9 @@ header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.72);backdro
 .tile{background:var(--g);border-radius:var(--r);padding:34px 32px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-height:300px}
 .tile h3{font-size:clamp(24px,2.6vw,32px);font-weight:800}
 .tile p{color:var(--mute);font-size:17px;max-width:40ch}
-.tile svg.art{margin-top:auto;align-self:center;width:100%;max-width:360px;height:auto}
+.tile svg.art{margin-top:auto;padding-top:18px;align-self:center;width:100%;max-width:420px;height:auto}
+.t2 svg.art{max-width:300px}
+@media(max-width:600px){.tile svg.art{max-width:300px}.t2 svg.art{max-width:240px}}
 .t1{grid-column:span 4;min-height:420px}.t2{grid-column:span 2}.t3{grid-column:span 2}.t4{grid-column:span 2}.t5{grid-column:span 2}
 .t1{background:linear-gradient(160deg,#FFF4EA,#FFE2C6)}
 .tdk{background:#1D1D1F;color:#F5F5F7}.tdk p{color:#A1A1A6}
@@ -204,7 +206,7 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
 
 <header>
   <div class="w nv">
-    <a href="#top" aria-label="بيتومكس — الرئيسية"><svg width="92" height="33" viewBox="0 0 1128 400" role="img" aria-label="بيتومكس"><use href="#bm-logo"/></svg></a>
+    <a href="#top" aria-label="بيتومكس — الرئيسية"><svg width="96" height="31" viewBox="0 0 1128 362" role="img" aria-label="بيتومكس"><use href="#bm-logo" width="1128" height="551"/></svg></a>
     <nav id="nav" aria-label="القائمة الرئيسية">
       <a href="#about">من نحن</a><a href="#services">الخدمات</a><a href="#grades">الدرجات</a><a href="#calc">حاسبة الكمية</a><a href="#faq">الأسئلة</a><a href="#quote">تواصل</a>
     </nav>
@@ -244,7 +246,7 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
           <ellipse class="drum" cx="400" cy="190" rx="250" ry="92" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="10" stroke-dasharray="40 80"/>
           <path d="M210 112 Q400 70 640 110" stroke="#fff" stroke-opacity=".45" stroke-width="10" fill="none" stroke-linecap="round"/>
         </g>
-        <g transform="rotate(-8 400 190)"><svg x="292" y="140" width="230" height="82" viewBox="0 0 1128 400" style="--lg:#fff;--lo:#fff"><use href="#bm-logo"/></svg></g>
+        <g transform="rotate(-8 400 190)"><svg x="292" y="146" width="230" height="74" viewBox="0 0 1128 362" style="--lg:#fff;--lo:#fff"><use href="#bm-logo" width="1128" height="551"/></svg></g>
         <rect x="150" y="268" width="500" height="34" rx="8" fill="url(#cb)"/>
         <rect x="668" y="150" width="34" height="150" rx="4" fill="#2C2B2E"/>
         <path d="M712 128 L826 128 Q872 128 884 182 L892 300 L712 300Z" fill="url(#cb)"/>
@@ -277,12 +279,39 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
       <article class="tile t1 rv">
         <h3>توريد الخرسانة الجاهزة</h3>
         <p>جميع الدرجات حسب مواصفات المشروع، من خرسانة النظافة إلى الدرجات العالية.</p>
-        <svg class="art" viewBox="0 0 360 150" aria-hidden="true"><ellipse cx="180" cy="140" rx="150" ry="8" fill="#000" opacity=".08"/><g transform="rotate(-8 170 70)"><ellipse cx="170" cy="70" rx="130" ry="52" fill="#FD7B00"/><path d="M80 32 L114 25 L80 120 L52 109Z" fill="#636265"/></g><rect x="60" y="112" width="250" height="14" rx="5" fill="#1D1D1F"/><path d="M262 58 L312 58 Q330 58 334 82 L338 114 L262 114Z" fill="#636265"/><g fill="#1D1D1F"><circle cx="100" cy="128" r="16"/><circle cx="150" cy="128" r="16"/><circle cx="300" cy="128" r="16"/></g></svg>
+        <svg class="art" viewBox="90 70 820 340" aria-hidden="true">
+          <ellipse cx="490" cy="384" rx="400" ry="22" fill="url(#sh)"/>
+          <rect x="110" y="300" width="760" height="26" rx="8" fill="url(#tr)"/>
+          <g transform="rotate(-8 400 190)"><ellipse cx="400" cy="190" rx="290" ry="112" fill="url(#dg)"/><path d="M200 104 L276 88 L200 294 L136 270Z" fill="#636265" opacity=".92"/><path d="M210 112 Q400 70 640 110" stroke="#fff" stroke-opacity=".45" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+          <g transform="rotate(-8 400 190)"><svg x="292" y="146" width="230" height="74" viewBox="0 0 1128 362" style="--lg:#fff;--lo:#fff"><use href="#bm-logo" width="1128" height="551"/></svg></g>
+          <rect x="150" y="268" width="500" height="34" rx="8" fill="url(#cb)"/>
+          <rect x="668" y="150" width="34" height="150" rx="4" fill="#2C2B2E"/>
+          <path d="M712 128 L826 128 Q872 128 884 182 L892 300 L712 300Z" fill="url(#cb)"/>
+          <path d="M734 146 L818 146 Q848 146 856 190 L860 210 L734 210Z" fill="url(#gl)"/>
+          <g fill="#1D1D1F"><circle cx="230" cy="330" r="42"/><circle cx="330" cy="330" r="42"/><circle cx="580" cy="330" r="42"/><circle cx="810" cy="330" r="42"/></g>
+          <g fill="#C7C7CC"><circle cx="230" cy="330" r="17"/><circle cx="330" cy="330" r="17"/><circle cx="580" cy="330" r="17"/><circle cx="810" cy="330" r="17"/></g>
+        </svg>
       </article>
       <article class="tile t2 tdk rv">
         <h3>خدمة المضخات</h3>
         <p>مضخات بأذرع لصب الأسقف والأدوار العليا والمواقع صعبة الوصول.</p>
-        <svg class="art" viewBox="0 0 240 140" aria-hidden="true"><path d="M40 120 L60 60 L150 30 L210 70" fill="none" stroke="#FD7B00" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="60" r="8" fill="#F5F5F7"/><circle cx="150" cy="30" r="8" fill="#F5F5F7"/><rect x="20" y="118" width="80" height="14" rx="5" fill="#636265"/><path d="M210 70 L210 110" stroke="#A1A1A6" stroke-width="5" stroke-dasharray="6 6"/></svg>
+        <svg class="art" viewBox="0 0 440 280" aria-hidden="true">
+          <defs><linearGradient id="bm1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A33"/><stop offset="1" stop-color="#E06A00"/></linearGradient></defs>
+          <ellipse cx="220" cy="262" rx="200" ry="12" fill="#000" opacity=".35"/>
+          <path d="M112 196 L60 252 M300 196 L352 252" stroke="#48484A" stroke-width="8" stroke-linecap="round"/>
+          <rect x="40" y="200" width="360" height="18" rx="6" fill="#2C2C2E"/>
+          <rect x="70" y="162" width="230" height="40" rx="8" fill="url(#cb)"/>
+          <path d="M310 136 L370 136 Q392 136 398 164 L402 200 L310 200Z" fill="url(#cb)"/>
+          <path d="M322 148 L364 148 Q380 148 384 168 L386 176 L322 176Z" fill="url(#gl)"/>
+          <rect x="236" y="138" width="40" height="26" rx="6" fill="#3A3A3C"/>
+          <path d="M256 140 L170 46" stroke="url(#bm1)" stroke-width="16" stroke-linecap="round"/>
+          <path d="M170 46 L70 70" stroke="url(#bm1)" stroke-width="13" stroke-linecap="round"/>
+          <path d="M70 70 L40 126" stroke="url(#bm1)" stroke-width="10" stroke-linecap="round"/>
+          <path d="M40 126 L40 150" stroke="#8E8E93" stroke-width="5" stroke-linecap="round"/>
+          <g fill="#F5F5F7"><circle cx="256" cy="140" r="7"/><circle cx="170" cy="46" r="7"/><circle cx="70" cy="70" r="6"/></g>
+          <g fill="#0B0B0C"><circle cx="110" cy="226" r="24"/><circle cx="168" cy="226" r="24"/><circle cx="364" cy="226" r="24"/></g>
+          <g fill="#8E8E93"><circle cx="110" cy="226" r="9"/><circle cx="168" cy="226" r="9"/><circle cx="364" cy="226" r="9"/></g>
+        </svg>
       </article>
       <article class="tile t3 rv">
         <h3>خلطات خاصة</h3>
@@ -419,7 +448,7 @@ footer{background:var(--g);font-size:13px;color:var(--mute)}
   <div class="w">
     <div class="ft">
       <div>
-        <svg width="140" height="50" viewBox="0 0 1128 400" role="img" aria-label="بيتومكس"><use href="#bm-logo"/></svg>
+        <svg width="140" height="45" viewBox="0 0 1128 362" role="img" aria-label="بيتومكس"><use href="#bm-logo" width="1128" height="551"/></svg>
         <p style="margin-top:10px;max-width:42ch">خرسانة جاهزة بجميع الدرجات، مضخات، وخلطات خاصة — من المصنع إلى موقعك.</p>
       </div>
       <div><h3>استكشف</h3><a href="#about">من نحن</a><a href="#services">الخدمات</a><a href="#grades">درجات الخرسانة</a><a href="#calc">حاسبة الكمية</a></div>
