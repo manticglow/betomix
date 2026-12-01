@@ -136,7 +136,18 @@ async function tickTracking() {
 setInterval(tickTracking, 10000);
 
 /* مشاركة موقع السائق */
-let WATCH = null, WATCH_T = null, lastSent = 0, flushT = null;
+let WATCH = null, WATCH_T = null, lastSent = 0, flushT = null, BGW = null;
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const BGeo = NATIVE && window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin("BackgroundGeolocation") : null;
+function onFix(lat, lng, spdMs, acc) {
+  const tk = S.get("tickets", WATCH_T); if (!tk) return stopShare();
+  tk.pos = { lat, lng, at: new Date().toISOString(), spd: spdMs != null ? Math.round(spdMs * 3.6) : null, acc: Math.round(acc || 0) };
+  const o = S.get("orders", tk.orderId), site = proj(o.projectId);
+  const arrive = tk.status === "departed" && hasLL(site) && hav(LL(tk.pos), LL(site)) < 0.2;
+  const wait = 15000 - (Date.now() - lastSent);
+  clearTimeout(flushT);
+  if (arrive || wait <= 0) flushPos(arrive); else flushT = setTimeout(() => flushPos(false), wait);
+}
 async function flushPos(arrive) {
   const tk = S.get("tickets", WATCH_T); if (!tk || !tk.pos) return;
   lastSent = Date.now();
@@ -146,18 +157,20 @@ async function flushPos(arrive) {
   const el = document.querySelector(`[data-share="${tk.id}"]`); if (el) el.textContent = "آخر تحديث للموقع " + hm(new Date());
   if (arrive) { stopShare(); toast("وصلت الموقع — تم التسجيل تلقائيًا"); render(); }
 }
-function stopShare() { clearTimeout(flushT); if (WATCH != null && navigator.geolocation) navigator.geolocation.clearWatch(WATCH); WATCH = null; WATCH_T = null; }
+function stopShare() { clearTimeout(flushT); if (BGW != null && BGeo) { BGeo.removeWatcher({ id: BGW }).catch(() => {}); BGW = null; } if (WATCH != null && navigator.geolocation) navigator.geolocation.clearWatch(WATCH); WATCH = null; WATCH_T = null; }
 function startShare(t) {
-  if (!navigator.geolocation) return toast("الجهاز لا يدعم تحديد الموقع", true);
   stopShare(); WATCH_T = t.id; lastSent = 0;
+  if (BGeo) {
+    BGeo.addWatcher({ backgroundTitle: "بيتومكس — توصيل " + t.no, backgroundMessage: "يتم مشاركة موقع الشاحنة حتى الوصول للموقع", requestPermissions: true, stale: false, distanceFilter: 25 },
+      (loc, err) => {
+        if (err) { if (err.code === "NOT_AUTHORIZED") { toast("فعّل صلاحية الموقع للتطبيق من الإعدادات", true); BGeo.openSettings().catch(() => {}); } stopShare(); render(); return; }
+        if (loc) onFix(loc.latitude, loc.longitude, loc.speed, loc.accuracy);
+      }).then(id => { BGW = id; }).catch(() => { toast("تعذر تشغيل التتبّع", true); stopShare(); });
+    return;
+  }
+  if (!navigator.geolocation) { WATCH_T = null; return toast("الجهاز لا يدعم تحديد الموقع", true); }
   WATCH = navigator.geolocation.watchPosition(p => {
-    const tk = S.get("tickets", WATCH_T); if (!tk) return stopShare();
-    tk.pos = { lat: p.coords.latitude, lng: p.coords.longitude, at: new Date().toISOString(), spd: p.coords.speed != null ? Math.round(p.coords.speed * 3.6) : null, acc: Math.round(p.coords.accuracy || 0) };
-    const o = S.get("orders", tk.orderId), site = proj(o.projectId);
-    const arrive = tk.status === "departed" && hasLL(site) && hav(LL(tk.pos), LL(site)) < 0.2;
-    const wait = 15000 - (Date.now() - lastSent);
-    clearTimeout(flushT);
-    if (arrive || wait <= 0) flushPos(arrive); else flushT = setTimeout(() => flushPos(false), wait);
+    onFix(p.coords.latitude, p.coords.longitude, p.coords.speed, p.coords.accuracy);
   }, err => { if (err.code === 1) { toast("اسمح للمتصفح بالوصول لموقعك لتفعيل التتبّع", true); stopShare(); render(); } else { const el = document.querySelector(`[data-share="${WATCH_T}"]`); if (el) el.textContent = "إشارة GPS ضعيفة — نحاول مجددًا"; } },
   { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
 }
@@ -507,7 +520,7 @@ function driverView() {
     <h3>${esc(p.name)}</h3><p class="mut">${esc(cust(o.customerId).name)} · ${fmtDate(o.date)} ${esc(o.time || "")}</p>
     <p><b>${num(t.qty, 1)}</b> ${o.type === "concrete" ? "م³ — " + esc(mainProduct(o).split(" · ")[0]) : "— " + esc(o.items.map(x => prod(x.productId).name).join("، "))}${o.type === "concrete" ? " · " + esc(veh(t.vehicleId).code) : ""}</p>
     <div class="dlinks">${p.phone ? `<a class="btn ghost" href="tel:${esc(p.phone)}">${ic("phone", 18)}الموقع</a><a class="btn ghost" href="${wa(p.phone, "السلام عليكم، سائق بيتومكس — السند " + t.no + ": " + (nx ? nx[1] : ""))}" target="_blank" rel="noopener">${ic("wa", 18)}واتساب</a>` : ""}${p.map ? `<a class="btn ghost" href="${esc(p.map)}" target="_blank" rel="noopener">${ic("pin", 18)}الخريطة</a>` : ""}</div>
-    ${t.status === "departed" ? `<div class="share ${WATCH_T === t.id ? "on" : ""}"><b>${WATCH_T === t.id ? "مشاركة الموقع مفعّلة" : "مشاركة الموقع متوقفة"}</b><small data-share="${t.id}">${WATCH_T === t.id ? "خلّ هذه الصفحة مفتوحة أثناء القيادة" : "فعّلها ليتابعك المصنع والعميل"}</small>${WATCH_T === t.id ? "" : `<button class="btn ghost sm" data-act="share-on" data-id="${t.id}">تفعيل</button>`}</div><p class="eta" data-eta="${t.id}">${esc(etaTxt(etaInfo(t)))}</p>` : ""}
+    ${t.status === "departed" ? `<div class="share ${WATCH_T === t.id ? "on" : ""}"><b>${WATCH_T === t.id ? "مشاركة الموقع مفعّلة" : "مشاركة الموقع متوقفة"}</b><small data-share="${t.id}">${WATCH_T === t.id ? (NATIVE ? "يعمل في الخلفية حتى والشاشة مقفلة" : "خلّ هذه الصفحة مفتوحة أثناء القيادة") : "فعّلها ليتابعك المصنع والعميل"}</small>${WATCH_T === t.id ? "" : `<button class="btn ghost sm" data-act="share-on" data-id="${t.id}">تفعيل</button>`}</div><p class="eta" data-eta="${t.id}">${esc(etaTxt(etaInfo(t)))}</p>` : ""}
     ${nx && (t.driverId === me.id || can("tickets.manage")) ? `<button class="btn pri big" data-act="t-next" data-id="${t.id}">${esc(nx[1])}</button>` : ""}
     <a class="more" href="#/order/${o.id}">تفاصيل الطلب</a></article>`; };
   const body = `<div class="dgrid">${open.map(card).join("") || `<p class="empty card">لا توجد حمولات مسندة لك الآن.</p>`}</div>${doneToday.length ? `<h2 class="sub2">المنجزة اليوم</h2><div class="dgrid">${doneToday.map(card).join("")}</div>` : ""}`;

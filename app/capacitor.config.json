@@ -1,0 +1,7 @@
+{
+  "appId": "sa.betomix.portal",
+  "appName": "بيتومكس",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "always" }
+}

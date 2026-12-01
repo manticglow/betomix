@@ -1,0 +1,41 @@
+name: بناء تطبيق أندرويد
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "js/**", "portal.html", "config.js", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: تجهيز التطبيق
+        working-directory: app
+        run: |
+          npm ci
+          npm run build:web
+          npx cap sync android
+      - name: بناء APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: نشر آخر نسخة
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk Betomix.apk
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest Betomix.apk --title "تطبيق بيتومكس — أندرويد (تجريبي)" --notes "نسخة تجريبية للتثبيت المباشر على أندرويد. البناء: ${{ github.sha }}" --prerelease
