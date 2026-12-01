@@ -93,9 +93,9 @@ function seed() {
     { id: "cus3", name: "عميل نقدي — أفراد", phone: "966500000003", city: "المدينة المنورة", terms: "cash", creditLimit: 0, vat: "", cr: "", active: true }
   ];
   const projects = [
-    { id: "prj1", customerId: "cus1", name: "فيلا سكنية — حي الملك فهد", city: "المدينة المنورة", contact: "م. سامي", phone: "966500000011", map: "" },
-    { id: "prj2", customerId: "cus1", name: "مبنى تجاري — طريق الملك عبدالله", city: "المدينة المنورة", contact: "م. خالد", phone: "966500000012", map: "" },
-    { id: "prj3", customerId: "cus2", name: "مستودعات — المدن الصناعية", city: "المدينة المنورة", contact: "أ. فهد", phone: "966500000013", map: "" }
+    { id: "prj1", customerId: "cus1", name: "فيلا سكنية — حي الملك فهد", city: "المدينة المنورة", contact: "م. سامي", phone: "966500000011", map: "", lat: 24.4935, lng: 39.6342 },
+    { id: "prj2", customerId: "cus1", name: "مبنى تجاري — طريق الملك عبدالله", city: "المدينة المنورة", contact: "م. خالد", phone: "966500000012", map: "", lat: 24.4705, lng: 39.6105 },
+    { id: "prj3", customerId: "cus2", name: "مستودعات — المدن الصناعية", city: "المدينة المنورة", contact: "أ. فهد", phone: "966500000013", map: "", lat: 24.4180, lng: 39.5600 }
   ];
   const vehicles = [
     { id: "v1", code: "BM-101", type: "mixer", capacity: 10, plate: "", driverId: "u_d1", status: "active" },
@@ -106,7 +106,7 @@ function seed() {
     { id: "v6", code: "BM-401", type: "tipper", capacity: 18, plate: "", driverId: null, status: "active" }
   ];
   const settings = [
-    { id: "company", name: "شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة", brand: "بيتومكس", vatRate: 0.15, whatsapp: "966500000000", quoteDays: 7, mixerDefault: 10, plants: [{ id: "pl1", name: "المصنع الرئيسي — المدن الصناعية" }, { id: "pl2", name: "محطة وادي الفرع" }] },
+    { id: "company", name: "شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة", brand: "بيتومكس", vatRate: 0.15, whatsapp: "966500000000", quoteDays: 7, mixerDefault: 10, plants: [{ id: "pl1", name: "المصنع الرئيسي — المدن الصناعية", lat: 24.4262, lng: 39.5468 }, { id: "pl2", name: "محطة وادي الفرع", lat: 23.9910, lng: 39.0860 }] },
     { id: "perms", matrix: BM.DEFAULT_MATRIX }
   ];
   const orders = [], tickets = [], samples = [], invoices = [], payments = [];
@@ -114,7 +114,7 @@ function seed() {
   // طلب 1: مجدول اليوم وجاري
   orders.push({ id: "o1", no: "BM-1001", type: "concrete", customerId: "cus1", projectId: "prj1", element: "سقف الدور الأول", items: [{ productId: "c30", qty: 30, price: 235 }, { productId: "pump", qty: 1, price: 900 }], date: BM.today(0), time: "07:00", pump: true, slump: "120", plantId: "pl1", notes: "", status: "in_progress", validUntil: BM.today(5), createdBy: "u_cus1", history: [hist("new", "u_cus1"), hist("quoted", "u_sales"), hist("accepted", "u_cus1"), hist("credit_ok", "u_fin"), hist("scheduled", "u_disp"), hist("in_progress", "u_d1")] });
   tickets.push({ id: "t1", orderId: "o1", no: "DT-5001", vehicleId: "v1", driverId: "u_d1", qty: 10, status: "done", times: { loading: "06:40", departed: "06:55", arrived: "07:20", pouring: "07:30", done: "08:05" }, receiver: "م. سامي", water: 0, slump: 120 });
-  tickets.push({ id: "t2", orderId: "o1", no: "DT-5002", vehicleId: "v2", driverId: "u_d2", qty: 10, status: "departed", times: { loading: "07:30", departed: "07:45" }, slump: 115 });
+  tickets.push({ id: "t2", orderId: "o1", no: "DT-5002", vehicleId: "v2", driverId: "u_d2", qty: 10, status: "departed", times: { loading: "07:30", departed: "07:45" }, ts: { departed: new Date(Date.now() - 7 * 60000).toISOString() }, slump: 115 });
   tickets.push({ id: "t3", orderId: "o1", no: "DT-5003", vehicleId: "v1", driverId: "u_d1", qty: 10, status: "assigned", times: {} });
   samples.push({ id: "s1", orderId: "o1", ticketId: "t1", cubes: 6, fc: 30, cast: BM.today(0), r7: null, r28: null });
   // طلب 2: عرض سعر بانتظار العميل
@@ -135,7 +135,7 @@ function seed() {
 BM.TABLES = ["catalog", "users", "customers", "projects", "vehicles", "settings", "orders", "tickets", "samples", "invoices", "payments"];
 
 /* ---------- التخزين ---------- */
-const LS = "bm-portal-v1";
+const LS = "bm-portal-v2";
 BM.store = {
   mode: "demo", sb: null, cache: {},
   cfg() { return Object.assign({}, window.BM_CONFIG || {}); },
@@ -167,6 +167,11 @@ BM.store = {
     }
     const { error } = await this.sb.from(t).upsert({ id: obj.id, customer_id: obj.customerId || null, data: obj });
     if (error) throw error; return obj;
+  },
+  async refresh(t) {
+    if (this.mode !== "supabase") return;
+    const { data, error } = await this.sb.from(t).select("data"); if (error) throw error;
+    this.cache[t] = (data || []).map(r => r.data);
   },
   async del(t, id) {
     this.cache[t] = this.list(t).filter(x => x.id !== id);

@@ -51,6 +51,117 @@ async function setStatus(o, status, note) {
 }
 function mainProduct(o) { const it = o.items.find(i => prod(i.productId).cat === "concrete") || o.items[0]; return it ? prod(it.productId).name + " · " + num(it.qty, 1) + " " + prod(it.productId).unit : ""; }
 
+/* ---------- التتبّع ووقت الوصول ---------- */
+const RAD = Math.PI / 180, SPEED = 35, ROAD = 1.35, LOADMIN = 15;
+const hav = (a, b) => { const dl = (b.lat - a.lat) * RAD, dg = (b.lng - a.lng) * RAD; const x = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dg / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+const hasLL = p => !!p && p.lat !== "" && p.lat != null && p.lng !== "" && p.lng != null && isFinite(+p.lat) && isFinite(+p.lng);
+const LL = p => ({ lat: +p.lat, lng: +p.lng });
+const hm = d => pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+const ACTIVE = ["loading", "departed", "arrived", "pouring"];
+function truckPos(t) {
+  if (t.pos && Date.now() - new Date(t.pos.at).getTime() < 30 * 60000) return Object.assign({ sim: false }, t.pos);
+  if (S.mode !== "demo" || t.status !== "departed") return null;
+  const o = S.get("orders", t.orderId), a = plant(o.plantId), b = proj(o.projectId);
+  if (!hasLL(a) || !hasLL(b)) return null;
+  const dep = t.ts && t.ts.departed ? new Date(t.ts.departed).getTime() : Date.now() - 5 * 60000;
+  const dur = hav(LL(a), LL(b)) * ROAD / SPEED * 3600000;
+  const k = Math.min(0.96, Math.max(0.02, (Date.now() - dep) / dur));
+  return { lat: +a.lat + (b.lat - a.lat) * k + Math.sin(k * Math.PI) * 0.006, lng: +a.lng + (b.lng - a.lng) * k, at: new Date().toISOString(), sim: true };
+}
+function etaInfo(t) {
+  const o = S.get("orders", t.orderId); if (!o) return null;
+  const site = proj(o.projectId), pl = plant(o.plantId);
+  if (!hasLL(site)) return t.status === "departed" ? { txt: "حدّد موقع المشروع على الخريطة لحساب وقت الوصول" } : null;
+  if (t.status === "departed") {
+    const p = truckPos(t); if (!p) return { txt: "بانتظار موقع الشاحنة من جوال السائق" };
+    const km = hav(LL(p), LL(site)) * ROAD, min = Math.max(1, Math.round(km / SPEED * 60));
+    return { km, min, at: new Date(Date.now() + min * 60000), p };
+  }
+  if (t.status === "loading" && hasLL(pl)) { const km = hav(LL(pl), LL(site)) * ROAD, min = Math.round(km / SPEED * 60) + LOADMIN; return { km, min, at: new Date(Date.now() + min * 60000) }; }
+  if (t.status === "arrived" || t.status === "pouring") return { txt: "الشاحنة في الموقع" };
+  return null;
+}
+const etaTxt = e => !e ? "" : e.txt ? e.txt : `الوصول المتوقع ${hm(e.at)} · بعد ${e.min} دقيقة · ${num(e.km, 1)} كم`;
+const tkLabel = t => { const o = S.get("orders", t.orderId); return ((BM.TICKET[o.type] || []).find(x => x[0] === t.status) || [0, t.status])[1]; };
+function activeTickets(orderIds) { return S.list("tickets").filter(t => ACTIVE.includes(t.status) && (!orderIds || orderIds.includes(t.orderId))); }
+
+/* الخرائط */
+let MAPS = [];
+const mkIcon = (k, label) => window.L.divIcon({ className: "", html: `<div class="mk mk-${k}">${label || ""}</div>`, iconSize: null });
+function mapItems(key) {
+  let orders = key === "live" ? S.list("orders").filter(o => activeTickets([o.id]).length) : [S.get("orders", key.split(":")[1])];
+  orders = orders.filter(o => o && visibleOrders().some(x => x.id === o.id));
+  const sites = [], plants = [], trucks = [], seenP = new Set(), seenS = new Set();
+  orders.forEach(o => {
+    const p = proj(o.projectId), pl = plant(o.plantId);
+    if (hasLL(p) && !seenS.has(p.id)) { seenS.add(p.id); sites.push({ ...LL(p), name: p.name }); }
+    if (hasLL(pl) && !seenP.has(pl.id)) { seenP.add(pl.id); plants.push({ ...LL(pl), name: pl.name }); }
+    ordTickets(o.id).filter(t => t.status === "departed" || (t.pos && ACTIVE.includes(t.status))).forEach(t => { const q = truckPos(t); if (q) trucks.push({ ...LL(q), t, sim: q.sim }); });
+  });
+  return { sites, plants, trucks };
+}
+function drawMap(m) {
+  const L = window.L; m.layer.clearLayers(); const pts = [], it = mapItems(m.key);
+  it.plants.forEach(p => { L.marker([p.lat, p.lng], { icon: mkIcon("plant", "مصنع") }).bindTooltip(esc(p.name)).addTo(m.layer); pts.push([p.lat, p.lng]); });
+  it.sites.forEach(p => { L.marker([p.lat, p.lng], { icon: mkIcon("site", "الموقع") }).bindTooltip(esc(p.name)).addTo(m.layer); pts.push([p.lat, p.lng]); });
+  it.trucks.forEach(x => {
+    if (x.t.track && x.t.track.length > 1) L.polyline(x.t.track, { color: "#FD7B00", weight: 4, opacity: .6 }).addTo(m.layer);
+    L.marker([x.lat, x.lng], { icon: mkIcon("truck", esc(veh(x.t.vehicleId).code)), zIndexOffset: 1000 }).bindTooltip(esc(etaTxt(etaInfo(x.t)) + (x.sim ? " (محاكاة تجريبية)" : ""))).addTo(m.layer);
+    pts.push([x.lat, x.lng]);
+  });
+  if (!m.fitted) { if (pts.length) m.map.fitBounds(pts, { padding: [50, 50], maxZoom: 15 }); else m.map.setView([24.4672, 39.6111], 11); m.fitted = true; }
+}
+function mountMaps() {
+  MAPS.forEach(m => m.map.remove()); MAPS = [];
+  const els = document.querySelectorAll("[data-map]"); if (!els.length) return;
+  if (!window.L) { els.forEach(el => el.innerHTML = '<p class="empty">تعذر تحميل الخريطة. تحقق من الاتصال بالإنترنت.</p>'); return; }
+  els.forEach(el => {
+    const map = window.L.map(el, { scrollWheelZoom: false });
+    window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+    const m = { el, map, key: el.dataset.map, layer: window.L.layerGroup().addTo(map), fitted: false }; MAPS.push(m); drawMap(m);
+  });
+}
+function trackRows(ids) {
+  const T = activeTickets(ids).concat(S.list("tickets").filter(t => t.status === "assigned" && ids.includes(t.orderId)));
+  if (!T.length) return `<p class="empty">لا توجد شاحنات في الطريق الآن.</p>`;
+  return `<ul class="rows">${T.map(t => `<li><span><b>${esc(veh(t.vehicleId).code)}</b> · ${esc(t.no)} · ${num(t.qty, 1)}<small data-eta="${t.id}">${esc(etaTxt(etaInfo(t)))}</small></span><span class="chip" style="--c:${t.status === "assigned" ? "#8E8E93" : "#B85400"}">${esc(tkLabel(t))}</span></li>`).join("")}</ul>`;
+}
+async function tickTracking() {
+  if (!me || document.querySelector(".modal")) return;
+  if (!MAPS.length && !document.querySelector("[data-eta]")) return;
+  if (S.mode === "supabase") { try { await S.refresh("tickets"); } catch (e) {} }
+  MAPS.forEach(drawMap);
+  document.querySelectorAll("[data-eta]").forEach(el => { const t = S.get("tickets", el.dataset.eta); el.textContent = t ? etaTxt(etaInfo(t)) : ""; });
+}
+setInterval(tickTracking, 10000);
+
+/* مشاركة موقع السائق */
+let WATCH = null, WATCH_T = null, lastSent = 0, flushT = null;
+async function flushPos(arrive) {
+  const tk = S.get("tickets", WATCH_T); if (!tk || !tk.pos) return;
+  lastSent = Date.now();
+  tk.track = (tk.track || []).concat([[+tk.pos.lat.toFixed(5), +tk.pos.lng.toFixed(5)]]).slice(-300);
+  if (arrive) { tk.status = "arrived"; tk.times = tk.times || {}; tk.times.arrived = nowTime(); tk.ts = tk.ts || {}; tk.ts.arrived = new Date().toISOString(); }
+  try { await S.put("tickets", tk); } catch (e) {}
+  const el = document.querySelector(`[data-share="${tk.id}"]`); if (el) el.textContent = "آخر تحديث للموقع " + hm(new Date());
+  if (arrive) { stopShare(); toast("وصلت الموقع — تم التسجيل تلقائيًا"); render(); }
+}
+function stopShare() { clearTimeout(flushT); if (WATCH != null && navigator.geolocation) navigator.geolocation.clearWatch(WATCH); WATCH = null; WATCH_T = null; }
+function startShare(t) {
+  if (!navigator.geolocation) return toast("الجهاز لا يدعم تحديد الموقع", true);
+  stopShare(); WATCH_T = t.id; lastSent = 0;
+  WATCH = navigator.geolocation.watchPosition(p => {
+    const tk = S.get("tickets", WATCH_T); if (!tk) return stopShare();
+    tk.pos = { lat: p.coords.latitude, lng: p.coords.longitude, at: new Date().toISOString(), spd: p.coords.speed != null ? Math.round(p.coords.speed * 3.6) : null, acc: Math.round(p.coords.accuracy || 0) };
+    const o = S.get("orders", tk.orderId), site = proj(o.projectId);
+    const arrive = tk.status === "departed" && hasLL(site) && hav(LL(tk.pos), LL(site)) < 0.2;
+    const wait = 15000 - (Date.now() - lastSent);
+    clearTimeout(flushT);
+    if (arrive || wait <= 0) flushPos(arrive); else flushT = setTimeout(() => flushPos(false), wait);
+  }, err => { if (err.code === 1) { toast("اسمح للمتصفح بالوصول لموقعك لتفعيل التتبّع", true); stopShare(); render(); } else { const el = document.querySelector(`[data-share="${WATCH_T}"]`); if (el) el.textContent = "إشارة GPS ضعيفة — نحاول مجددًا"; } },
+  { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+}
+
 /* ---------- أيقونات ---------- */
 const I = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -175,6 +286,7 @@ function dashboardView() {
   const steps = o => { const f = BM.FLOW[o.type], i = f.indexOf(o.status); return `<div class="mini">${f.map((s, k) => `<i class="${k <= i ? "on" : ""}" title="${esc(BM.STATUS[s][0])}"></i>`).join("")}</div>`; };
   const body = `
   <div class="kpis">${kpis.map(k => `<div class="kpi"><span>${k[0]}</span><b>${typeof k[1] === "number" ? num(k[1], 0) : k[1]}</b></div>`).join("")}</div>
+  ${(() => { const ids = L.map(o => o.id), T = S.list("tickets").filter(t => ids.includes(t.orderId) && ["loading", "departed", "arrived"].includes(t.status)); return T.length ? `<section class="card onway"><h2>${me.role === "customer" ? "في الطريق إليك" : "شاحنات في الطريق"}</h2><ul class="rows">${T.map(t => { const o = S.get("orders", t.orderId); return `<li><a href="#/order/${o.id}"><b>${esc(veh(t.vehicleId).code)} · ${esc(proj(o.projectId).name)}</b><small data-eta="${t.id}">${esc(etaTxt(etaInfo(t)))}</small></a><span class="chip" style="--c:#B85400">${esc(tkLabel(t))}</span></li>`; }).join("")}</ul></section>` : ""; })()}
   <div class="grid2">
     <section class="card"><h2>يحتاج إجراء منك</h2>${A.length ? `<ul class="rows">${A.slice(0, 8).map(([o, a]) => `<li><a href="#/order/${o.id}"><b>${esc(o.no)}</b> · ${esc(cust(o.customerId).name)}<small>${esc(mainProduct(o))}</small></a><span class="tag">${esc(a)}</span></li>`).join("")}</ul>` : `<p class="empty">لا يوجد شيء ينتظرك الآن.</p>`}</section>
     <section class="card"><h2>جدول اليوم</h2>${todays.length ? `<ul class="rows">${todays.sort((a, b) => a.time.localeCompare(b.time)).map(o => `<li><a href="#/order/${o.id}"><b>${esc(o.time)}</b> · ${esc(proj(o.projectId).name)}<small>${esc(mainProduct(o))}</small></a>${chip(o.status)}</li>`).join("")}</ul>` : `<p class="empty">لا توجد صبّات مجدولة اليوم.</p>`}</section>
@@ -299,6 +411,9 @@ function orderView(id) {
     ${o.type === "concrete" && dq != null && tks.length ? `<div class="prog"><span>المسلّم ${num(dq, 1)} من ${num(orderedConcrete, 1)} م³</span><div class="bar"><i style="width:${Math.min(100, dq / (orderedConcrete || 1) * 100)}%"></i></div></div>` : ""}
     </section>
   </div>
+  ${tks.some(k => ACTIVE.includes(k.status) || k.status === "assigned") || (["scheduled", "in_progress", "shipped"].includes(s)) ? `<section class="card"><div class="h2row"><h2>تتبّع الشاحنات</h2>${me.role !== "customer" && c.phone ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${wa(c.phone, "السلام عليكم " + c.name + "،\nتتبّع شاحنات طلبكم " + o.no + " مباشرة من بوابة بيتومكس:\n" + location.href.split("#")[0] + "#/order/" + o.id + (activeTickets([o.id]).map(t => "\n" + veh(t.vehicleId).code + ": " + etaTxt(etaInfo(t))).join("")))}">${ic("wa", 16)}أرسل رابط التتبّع للعميل</a>` : ""}</div>
+    ${hasLL(p) ? `<div class="map" data-map="order:${o.id}"></div>` : `<p class="warn">موقع المشروع غير محدد على الخريطة. ${me.role === "customer" || can("customers.manage") ? `<button class="link" data-act="p-edit" data-id="${p.id}">حدّده الآن</button>` : ""}</p>`}
+    ${trackRows([o.id])}${S.mode === "demo" ? `<p class="mut sm">في النسخة التجريبية تتحرك الشاحنة بمحاكاة. في التشغيل الفعلي يأتي الموقع من جوال السائق.</p>` : ""}</section>` : ""}
   ${tks.length ? `<section class="card"><h2>${o.type === "concrete" ? "الحمولات" : "الشحنات"} وسندات التسليم</h2><div class="scroll"><table class="tbl sm"><thead><tr><th>السند</th><th>المركبة</th><th>السائق</th><th class="n">الكمية</th><th>الحالة</th><th>الأوقات</th>${o.type === "concrete" ? "<th>الهبوط</th><th>ماء مضاف</th>" : ""}<th>المستلم</th><th></th></tr></thead><tbody>
     ${tks.map(k => { const steps = BM.TICKET[o.type]; const lbl = (steps.find(x => x[0] === k.status) || [0, k.status])[1]; return `<tr><td><b>${esc(k.no)}</b></td><td>${esc(veh(k.vehicleId).code)}</td><td>${esc(user(k.driverId).name)}</td><td class="n nw">${num(k.qty, 1)}</td><td><span class="chip" style="--c:${k.status === "done" || k.status === "returned" ? "#1F8F4E" : k.status === "assigned" ? "#8E8E93" : "#B85400"}">${esc(lbl)}</span></td><td class="times">${steps.filter(x => k.times && k.times[x[0]]).map(x => `<span>${esc(x[1])} ${esc(k.times[x[0]])}</span>`).join("") || "—"}</td>${o.type === "concrete" ? `<td>${k.slump != null && k.slump !== "" ? esc(k.slump) + " مم" : "—"}</td><td>${k.water ? esc(k.water) + " لتر" : "—"}</td>` : ""}<td>${esc(k.receiver || "—")}</td><td class="nw">${can("qc.record") && o.type === "concrete" ? `<button class="btn ghost sm" data-act="t-slump" data-id="${k.id}">هبوط</button>` : ""}${can("tickets.manage") && k.status === "assigned" ? `<button class="btn ghost sm" data-act="t-del" data-id="${k.id}">حذف</button>` : ""}<button class="btn ghost sm" data-act="t-print" data-id="${k.id}">${ic("print", 16)}</button></td></tr>`; }).join("")}
   </tbody></table></div></section>` : ""}
@@ -392,6 +507,7 @@ function driverView() {
     <h3>${esc(p.name)}</h3><p class="mut">${esc(cust(o.customerId).name)} · ${fmtDate(o.date)} ${esc(o.time || "")}</p>
     <p><b>${num(t.qty, 1)}</b> ${o.type === "concrete" ? "م³ — " + esc(mainProduct(o).split(" · ")[0]) : "— " + esc(o.items.map(x => prod(x.productId).name).join("، "))}${o.type === "concrete" ? " · " + esc(veh(t.vehicleId).code) : ""}</p>
     <div class="dlinks">${p.phone ? `<a class="btn ghost" href="tel:${esc(p.phone)}">${ic("phone", 18)}الموقع</a><a class="btn ghost" href="${wa(p.phone, "السلام عليكم، سائق بيتومكس — السند " + t.no + ": " + (nx ? nx[1] : ""))}" target="_blank" rel="noopener">${ic("wa", 18)}واتساب</a>` : ""}${p.map ? `<a class="btn ghost" href="${esc(p.map)}" target="_blank" rel="noopener">${ic("pin", 18)}الخريطة</a>` : ""}</div>
+    ${t.status === "departed" ? `<div class="share ${WATCH_T === t.id ? "on" : ""}"><b>${WATCH_T === t.id ? "مشاركة الموقع مفعّلة" : "مشاركة الموقع متوقفة"}</b><small data-share="${t.id}">${WATCH_T === t.id ? "خلّ هذه الصفحة مفتوحة أثناء القيادة" : "فعّلها ليتابعك المصنع والعميل"}</small>${WATCH_T === t.id ? "" : `<button class="btn ghost sm" data-act="share-on" data-id="${t.id}">تفعيل</button>`}</div><p class="eta" data-eta="${t.id}">${esc(etaTxt(etaInfo(t)))}</p>` : ""}
     ${nx && (t.driverId === me.id || can("tickets.manage")) ? `<button class="btn pri big" data-act="t-next" data-id="${t.id}">${esc(nx[1])}</button>` : ""}
     <a class="more" href="#/order/${o.id}">تفاصيل الطلب</a></article>`; };
   const body = `<div class="dgrid">${open.map(card).join("") || `<p class="empty card">لا توجد حمولات مسندة لك الآن.</p>`}</div>${doneToday.length ? `<h2 class="sub2">المنجزة اليوم</h2><div class="dgrid">${doneToday.map(card).join("")}</div>` : ""}`;
@@ -401,7 +517,9 @@ async function ticketNext(id) {
   const t = S.get("tickets", id), o = S.get("orders", t.orderId), steps = BM.TICKET[o.type], i = steps.findIndex(x => x[0] === t.status), nx = steps[i + 1];
   if (!nx) return;
   const go = async extra => {
-    Object.assign(t, extra || {}); t.status = nx[0]; t.times = t.times || {}; t.times[nx[0]] = nowTime(); await S.put("tickets", t);
+    Object.assign(t, extra || {}); t.status = nx[0]; t.times = t.times || {}; t.times[nx[0]] = nowTime(); t.ts = t.ts || {}; t.ts[nx[0]] = BM.now(); await S.put("tickets", t);
+    if (nx[0] === "departed" && t.driverId === me.id) startShare(t);
+    if (nx[0] !== "departed" && WATCH_T === t.id) stopShare();
     if (o.status === "scheduled" && nx[0] === "loading") await setStatus(o, "in_progress");
     if (nx[0] === "done" && o.type === "products") { for (const it of o.items) { const p = S.get("catalog", it.productId); if (p && p.stock != null) { p.stock = Math.max(0, p.stock - it.qty); await S.put("catalog", p); } } }
     const all = ordTickets(o.id); const fin = x => x.status === "done" || x.status === "returned";
@@ -421,6 +539,7 @@ function dispatchView() {
   const vs = S.list("vehicles");
   const vload = v => S.list("tickets").filter(t => t.vehicleId === v.id && (S.get("orders", t.orderId) || {}).date === DD);
   const body = `<div class="filters"><label class="fld inline"><span>اليوم</span>${inp("dd", DD, "date", 'data-act-change="dd"')}</label><button class="btn ghost" data-act="dd-today">اليوم</button></div>
+  <section class="card"><h2>الخريطة الحية للأسطول</h2><div class="map tall" data-map="live"></div>${trackRows(day.map(o => o.id))}</section>
   <div class="grid2 wide1">
     <section class="card"><h2>صبّات وشحنات ${fmtDate(DD)}</h2>${day.length ? day.map(o => { const tk = ordTickets(o.id); return `<div class="drow"><a href="#/order/${o.id}" class="dt"><b>${esc(o.time || "—")}</b><span>${esc(o.no)} · ${esc(proj(o.projectId).name)}</span><small>${esc(mainProduct(o))} · ${esc(plant(o.plantId).name)}${o.pump ? " · مضخة" : ""}</small></a><div class="tks">${tk.map(t => `<span class="tk s-${t.status}" title="${esc(t.no)}">${esc(veh(t.vehicleId).code)}</span>`).join("")}</div>${chip(o.status)}</div>`; }).join("") : `<p class="empty">لا توجد صبّات في هذا اليوم.</p>`}</section>
     <section class="card"><h2>بانتظار الجدولة أو التجهيز</h2>${waiting.length ? `<ul class="rows">${waiting.map(o => `<li><a href="#/order/${o.id}"><b>${esc(o.no)}</b> · ${esc(cust(o.customerId).name)}<small>${esc(mainProduct(o))} · مطلوب ${fmtDate(o.date)}</small></a>${chip(o.status)}</li>`).join("")}</ul>` : `<p class="empty">لا يوجد.</p>`}
@@ -499,8 +618,8 @@ function customerModal(c) {
 }
 function projectModal(p, customerId, after) {
   const isNew = !p; p = p || { id: BM.uid("prj"), customerId, name: "", city: "المدينة المنورة", contact: "", phone: "", map: "" };
-  modal(isNew ? "مشروع جديد" : "تعديل المشروع", `${field("اسم المشروع / الموقع", inp("name", p.name, "text", "required"))}<div class="g2">${field("المدينة / الحي", inp("city", p.city))}${field("مسؤول الموقع", inp("contact", p.contact))}${field("جوال الموقع", inp("phone", p.phone, "tel"))}${field("رابط الخريطة", inp("map", p.map, "url", 'placeholder="https://maps.google.com/…"'))}</div>`, async d => {
-    if (!d.name.trim()) throw new Error("اكتب اسم المشروع"); Object.assign(p, d); await S.put("projects", p); toast("تم الحفظ"); after && after(p);
+  modal(isNew ? "مشروع جديد" : "تعديل المشروع", `${field("اسم المشروع / الموقع", inp("name", p.name, "text", "required"))}<div class="g2">${field("المدينة / الحي", inp("city", p.city))}${field("مسؤول الموقع", inp("contact", p.contact))}${field("جوال الموقع", inp("phone", p.phone, "tel"))}${field("رابط الخريطة", inp("map", p.map, "url", 'placeholder="https://maps.google.com/…" data-geo-link'))}${field("خط العرض", inp("lat", p.lat ?? "", "text", 'inputmode="decimal" dir="ltr"'))}${field("خط الطول", inp("lng", p.lng ?? "", "text", 'inputmode="decimal" dir="ltr"'))}</div><div class="row"><button type="button" class="btn ghost sm" data-act="geo-fill">${ic("pin", 16)}استخدم موقعي الحالي</button><span class="mut sm">موقع المشروع يُستخدم لحساب وقت وصول الشاحنة وتسجيل الوصول تلقائيًا.</span></div>`, async d => {
+    if (!d.name.trim()) throw new Error("اكتب اسم المشروع"); Object.assign(p, d, { lat: d.lat === "" ? null : +d.lat, lng: d.lng === "" ? null : +d.lng }); await S.put("projects", p); toast("تم الحفظ"); after && after(p);
   });
 }
 function projectsCustomerView() {
@@ -576,12 +695,13 @@ function reportsView() {
 function settingsView() {
   const c = co();
   const body = `<form id="sf" class="card form"><h2>بيانات الشركة</h2><div class="g2">${field("اسم الشركة", inp("name", c.name))}${field("العلامة التجارية", inp("brand", c.brand))}${field("رقم واتساب المصنع (دولي)", inp("whatsapp", c.whatsapp, "tel"))}${field("نسبة الضريبة", inp("vatRate", c.vatRate, "number", 'step="0.01"'))}${field("صلاحية عرض السعر (أيام)", inp("quoteDays", c.quoteDays, "number"))}${field("سعة الخلاطة الافتراضية (م³)", inp("mixerDefault", c.mixerDefault, "number", 'step="0.5"'))}</div>
-  ${field("المصانع والمحطات (سطر لكل محطة)", `<textarea name="plants" rows="3">${esc((c.plants || []).map(p => p.name).join("\n"))}</textarea>`)}<div class="acts end"><button class="btn pri">حفظ</button></div></form>
+  ${field("المصانع والمحطات — سطر لكل محطة: الاسم | خط العرض, خط الطول", `<textarea name="plants" rows="3" dir="rtl">${esc((c.plants || []).map(p => p.name + (hasLL(p) ? " | " + p.lat + ", " + p.lng : "")).join("\n"))}</textarea>`)}<div class="acts end"><button class="btn pri">حفظ</button></div></form>
   <section class="card"><h2>الربط وقاعدة البيانات</h2>${S.mode === "demo" ? `<p>تعمل البوابة الآن <b>بنسخة تجريبية</b> تحفظ البيانات في هذا المتصفح فقط. للتشغيل الفعلي بحسابات حقيقية وبيانات مشتركة، اربطها بـ Supabase (مجاني) باتباع الملف <code>docs/SETUP.md</code> في المستودع.</p><button class="btn ghost" data-act="reset-demo">إعادة البيانات التجريبية</button>` : `<p>متصل بقاعدة بيانات Supabase.</p>`}</section>`;
   return shell("settings", "الإعدادات", body);
 }
 
 /* ---------- العرض والتوجيه ---------- */
+let keepScroll = false;
 function render() {
   if (!me) { app.innerHTML = loginView(); return; }
   const h = (location.hash || "").replace(/^#\/?/, ""), [r, id] = h.split("/");
@@ -605,7 +725,9 @@ function render() {
   };
   const html = (R[r] || R[def])() || R[def]();
   app.innerHTML = html;
-  window.scrollTo({ top: 0 });
+  mountMaps();
+  if (!keepScroll) window.scrollTo({ top: 0 });
+  keepScroll = false;
 }
 
 /* ---------- الأحداث ---------- */
@@ -615,7 +737,7 @@ document.addEventListener("click", async e => {
   const a = b.dataset.act, id = b.dataset.id;
   try {
     if (a === "demo-login") { me = S.get("users", id); sessionStorage.setItem("bm-me", id); location.hash = me.role === "driver" ? "#/driver" : "#/dashboard"; render(); }
-    else if (a === "logout") { await S.signOut(); me = null; sessionStorage.removeItem("bm-me"); location.hash = ""; render(); }
+    else if (a === "logout") { stopShare(); await S.signOut(); me = null; sessionStorage.removeItem("bm-me"); location.hash = ""; render(); }
     else if (a === "reset-demo") { S.reset(); toast("تمت إعادة البيانات التجريبية"); if (me) me = S.get("users", me.id); render(); }
     else if (a === "menu") document.getElementById("side").classList.toggle("open");
     else if (a === "tab-login" || a === "tab-signup") { document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); document.getElementById("su").hidden = a === "tab-login"; document.querySelector("#lf .btn").textContent = a === "tab-login" ? "دخول" : "إنشاء الحساب"; }
@@ -625,6 +747,8 @@ document.addEventListener("click", async e => {
     else if (a === "rm-line") { NO.lines.splice(+b.dataset.i, 1); if (!NO.lines.length) NO.lines.push({ productId: "blk20", qty: "" }); render(); }
     else if (a === "add-project") projectModal(null, NO.customerId, p => { NO.projectId = p.id; });
     else if (a === "t-next") await ticketNext(id);
+    else if (a === "share-on") { startShare(S.get("tickets", id)); keepScroll = true; render(); }
+    else if (a === "geo-fill") { if (!navigator.geolocation) return toast("الجهاز لا يدعم تحديد الموقع", true); b.disabled = true; navigator.geolocation.getCurrentPosition(p => { const f = b.closest("form"); f.querySelector('[name="lat"]').value = p.coords.latitude.toFixed(6); f.querySelector('[name="lng"]').value = p.coords.longitude.toFixed(6); b.disabled = false; toast("تم تحديد الموقع"); }, () => { b.disabled = false; toast("تعذر تحديد الموقع — اسمح للمتصفح بالوصول", true); }, { enableHighAccuracy: true, timeout: 15000 }); }
     else if (a === "t-del") { await S.del("tickets", id); toast("تم حذف الحمولة"); render(); }
     else if (a === "t-print") printTicket(id);
     else if (a === "t-slump") { const t = S.get("tickets", id); modal("قياس الهبوط — " + t.no, field("الهبوط (مم)", inp("slump", t.slump ?? "", "number")) + field("درجة حرارة الخرسانة (°م)", inp("temp", t.temp ?? "", "number")), async d => { t.slump = d.slump === "" ? null : +d.slump; t.temp = d.temp === "" ? null : +d.temp; await S.put("tickets", t); toast("تم الحفظ"); }); }
@@ -655,6 +779,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const t = e.target;
+  if (t.hasAttribute("data-geo-link")) { const m = t.value.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.value.match(/[?&](?:q|ll|query)=(-?\d+\.\d+),(-?\d+\.\d+)/) || t.value.match(/(-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/); if (m) { const f = t.closest("form"); f.querySelector('[name="lat"]').value = m[1]; f.querySelector('[name="lng"]').value = m[2]; toast("تم استخراج الإحداثيات من الرابط"); } }
   if (t.name === "v" && t.closest(".modal")) { const v = S.get("vehicles", t.value), d = t.closest(".modal").querySelector('[name="d"]'); if (v && v.driverId && d) d.value = v.driverId; }
   if (t.dataset.actChange === "dd") { DD = t.value || BM.today(); render(); }
   if (t.dataset.actChange === "rd") { RD = +t.value; render(); }
@@ -664,7 +789,7 @@ document.addEventListener("change", e => {
 document.addEventListener("submit", async e => {
   if (e.target.id === "nof") { e.preventDefault(); const d = document.getElementById("directQuote"); try { await submitNew(d && d.checked); } catch (err) { toast(err.message, true); } }
   if (e.target.id === "sf") { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target).entries()); const c = co(); const old = c.plants || [];
-    Object.assign(c, { name: d.name, brand: d.brand, whatsapp: d.whatsapp.replace(/\D/g, ""), vatRate: +d.vatRate, quoteDays: +d.quoteDays, mixerDefault: +d.mixerDefault, plants: d.plants.split("\n").map(x => x.trim()).filter(Boolean).map((n, i) => (old.find(p => p.name === n) || { id: "pl" + (i + 1) + "_" + Date.now().toString(36), name: n })) });
+    Object.assign(c, { name: d.name, brand: d.brand, whatsapp: d.whatsapp.replace(/\D/g, ""), vatRate: +d.vatRate, quoteDays: +d.quoteDays, mixerDefault: +d.mixerDefault, plants: d.plants.split("\n").map(x => x.trim()).filter(Boolean).map((line, i) => { const [n, ll] = line.split("|").map(x => x.trim()); const ex = old.find(p => p.name === n) || { id: "pl" + (i + 1) + "_" + Date.now().toString(36), name: n }; const m = (ll || "").match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); return Object.assign({}, ex, { name: n }, m ? { lat: +m[1], lng: +m[2] } : {}); }) });
     await S.put("settings", c); toast("تم الحفظ"); }
   if (e.target.id === "lf") { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target).entries()), er = document.getElementById("lerr"); er.textContent = "";
     try { const signup = !document.getElementById("su").hidden;
