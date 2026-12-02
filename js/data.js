@@ -30,13 +30,14 @@ BM.PERMS = [
   ["users.manage", "المستخدمين والصلاحيات"],
   ["reports.view", "التقارير"],
   ["settings.manage", "الإعدادات"],
+  ["exec.view", "الواجهة التنفيذية"],
   ["audit.view", "سجل التدقيق"],
   ["backup.manage", "النسخ الاحتياطي والتصدير"]
 ];
 const ALL = BM.PERMS.map(p => p[0]);
 BM.DEFAULT_MATRIX = {
   admin: ALL.slice(),
-  manager: ["dashboard", "orders.view_all", "orders.create", "orders.quote", "orders.accept", "orders.approve_credit", "orders.schedule", "orders.cancel", "tickets.manage", "store.prepare", "qc.record", "invoices.manage", "customers.manage", "catalog.manage", "fleet.manage", "reports.view", "audit.view"],
+  manager: ["dashboard", "orders.view_all", "orders.create", "orders.quote", "orders.accept", "orders.approve_credit", "orders.schedule", "orders.cancel", "tickets.manage", "store.prepare", "qc.record", "invoices.manage", "customers.manage", "catalog.manage", "fleet.manage", "reports.view", "audit.view", "exec.view"],
   sales: ["dashboard", "orders.view_all", "orders.create", "orders.quote", "orders.accept", "orders.cancel", "customers.manage", "reports.view"],
   finance: ["dashboard", "orders.view_all", "orders.approve_credit", "orders.cancel", "invoices.manage", "customers.manage", "reports.view"],
   dispatch: ["dashboard", "orders.view_all", "orders.schedule", "tickets.manage", "fleet.manage", "store.prepare"],
@@ -108,15 +109,19 @@ function seed() {
     { id: "v6", code: "BM-401", type: "tipper", capacity: 18, plate: "", driverId: null, status: "active", istimaraExp: BM.today(25), insuranceExp: BM.today(330), inspectionExp: BM.today(210), odometer: 99800, nextServiceKm: 105000 }
   ];
   const settings = [
-    { id: "company", name: "شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة", brand: "بيتومكس", vatNo: "", crNo: "", address: "المدينة المنورة — المدن الصناعية، شارع 87", idleMin: 30, vatRate: 0.15, whatsapp: "966500000000", quoteDays: 7, mixerDefault: 10, plants: [{ id: "pl1", name: "المصنع الرئيسي — المدن الصناعية", lat: 24.4262, lng: 39.5468 }, { id: "pl2", name: "محطة وادي الفرع", lat: 23.9910, lng: 39.0860 }] },
+    { id: "company", name: "شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة", brand: "بيتومكس", vatNo: "", crNo: "", address: "المدينة المنورة — المدن الصناعية، شارع 87", idleMin: 30, delayMin: 15, pourGap: 30, vatRate: 0.15, whatsapp: "966500000000", quoteDays: 7, mixerDefault: 10, plants: [{ id: "pl1", name: "المصنع الرئيسي — المدن الصناعية", lat: 24.4262, lng: 39.5468 }, { id: "pl2", name: "محطة وادي الفرع", lat: 23.9910, lng: 39.0860 }] },
     { id: "perms", matrix: BM.DEFAULT_MATRIX }
   ];
   const orders = [], tickets = [], samples = [], invoices = [], payments = [];
   const hist = (status, by, note, d) => ({ status, by, note: note || "", at: d || BM.now() });
+  // أوقات الصبّة الجارية نسبةً للوقت الحالي حتى تظهر المحاكاة واقعية في أي ساعة
+  const nowM = new Date().getHours() * 60 + new Date().getMinutes(), base = Math.max(45, nowM - 40);
+  const hhmm = m => { m = Math.max(0, Math.min(1439, Math.round(m))); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  const isoAgo = m => new Date(Date.now() - m * 60000).toISOString();
   // طلب 1: مجدول اليوم وجاري
-  orders.push({ id: "o1", no: "BM-1001", type: "concrete", customerId: "cus1", projectId: "prj1", element: "سقف الدور الأول", items: [{ productId: "c30", qty: 30, price: 235 }, { productId: "pump", qty: 1, price: 900 }], date: BM.today(0), time: "07:00", pump: true, slump: "120", plantId: "pl1", notes: "", status: "in_progress", validUntil: BM.today(5), createdBy: "u_cus1", history: [hist("new", "u_cus1"), hist("quoted", "u_sales"), hist("accepted", "u_cus1"), hist("credit_ok", "u_fin"), hist("scheduled", "u_disp"), hist("in_progress", "u_d1")] });
-  tickets.push({ id: "t1", orderId: "o1", no: "DT-5001", vehicleId: "v1", driverId: "u_d1", qty: 10, status: "done", times: { loading: "06:40", departed: "06:55", arrived: "07:20", pouring: "07:30", done: "08:05" }, receiver: "م. سامي", water: 0, slump: 120 });
-  tickets.push({ id: "t2", orderId: "o1", no: "DT-5002", vehicleId: "v2", driverId: "u_d2", qty: 10, status: "departed", times: { loading: "07:30", departed: "07:45" }, ts: { departed: new Date(Date.now() - 7 * 60000).toISOString() }, slump: 115 });
+  orders.push({ id: "o1", no: "BM-1001", type: "concrete", customerId: "cus1", projectId: "prj1", element: "سقف الدور الأول", items: [{ productId: "c30", qty: 30, price: 235 }, { productId: "pump", qty: 1, price: 900 }], date: BM.today(0), time: hhmm(base), pump: true, slump: "120", plantId: "pl1", notes: "", status: "in_progress", validUntil: BM.today(5), createdBy: "u_cus1", history: [hist("new", "u_cus1"), hist("quoted", "u_sales"), hist("accepted", "u_cus1"), hist("credit_ok", "u_fin"), hist("scheduled", "u_disp"), hist("in_progress", "u_d1")] });
+  tickets.push({ id: "t1", orderId: "o1", no: "DT-5001", vehicleId: "v1", driverId: "u_d1", qty: 10, status: "done", times: { loading: hhmm(base - 45), departed: hhmm(base - 30), arrived: hhmm(base - 3), pouring: hhmm(base + 2), done: hhmm(base + 30) }, ts: { loading: isoAgo(85), departed: isoAgo(70), arrived: isoAgo(43), pouring: isoAgo(38), done: isoAgo(10) }, receiver: "م. سامي", water: 0, slump: 120 });
+  tickets.push({ id: "t2", orderId: "o1", no: "DT-5002", vehicleId: "v2", driverId: "u_d2", qty: 10, status: "departed", times: { loading: hhmm(nowM - 22), departed: hhmm(nowM - 7) }, ts: { loading: isoAgo(22), departed: isoAgo(7) }, slump: 115 });
   tickets.push({ id: "t3", orderId: "o1", no: "DT-5003", vehicleId: "v1", driverId: "u_d1", qty: 10, status: "assigned", times: {} });
   samples.push({ id: "s1", orderId: "o1", ticketId: "t1", cubes: 6, fc: 30, cast: BM.today(0), r7: null, r28: null });
   // طلب 2: عرض سعر بانتظار العميل
@@ -167,7 +172,7 @@ BM.store = {
     const C = this.cache;
     ["maintenance", "stocklog", "audit"].forEach(t => { C[t] = C[t] || []; });
     const pm = (C.settings || []).find(x => x.id === "perms");
-    if (pm && pm.matrix) { pm.matrix.admin = BM.PERMS.map(p => p[0]); if (pm.matrix.manager && !pm.matrix.manager.includes("audit.view")) pm.matrix.manager.push("audit.view"); }
+    if (pm && pm.matrix) { pm.matrix.admin = BM.PERMS.map(p => p[0]); ["audit.view", "exec.view"].forEach(k => { if (pm.matrix.manager && !pm.matrix.manager.includes(k)) pm.matrix.manager.push(k); }); }
     const co = (C.settings || []).find(x => x.id === "company");
     if (co) { co.idleMin = co.idleMin || 30; if (co.vatNo == null) co.vatNo = ""; if (co.crNo == null) co.crNo = ""; if (co.address == null) co.address = ""; }
     (C.catalog || []).forEach(p => { if (p.minStock === undefined) p.minStock = p.stock == null ? null : Math.round(p.stock * 0.25); });

@@ -89,9 +89,10 @@ function activeTickets(orderIds) { return S.list("tickets").filter(t => ACTIVE.i
 let MAPS = [];
 const mkIcon = (k, label) => window.L.divIcon({ className: "", html: `<div class="mk mk-${k}">${label || ""}</div>`, iconSize: null });
 function mapItems(key) {
-  let orders = key === "live" ? S.list("orders").filter(o => activeTickets([o.id]).length) : [S.get("orders", key.split(":")[1])];
+  let orders = key === "live" ? S.list("orders").filter(o => activeTickets([o.id]).length) : key === "exec" ? S.list("orders").filter(o => o.date === BM.today() && ["scheduled", "in_progress", "shipped", "preparing", "delivered"].includes(o.status)) : [S.get("orders", key.split(":")[1])];
   orders = orders.filter(o => o && visibleOrders().some(x => x.id === o.id));
   const sites = [], plants = [], trucks = [], seenP = new Set(), seenS = new Set();
+  if (key === "exec") (co().plants || []).filter(hasLL).forEach(pl => { seenP.add(pl.id); plants.push({ ...LL(pl), name: pl.name }); });
   orders.forEach(o => {
     const p = proj(o.projectId), pl = plant(o.plantId);
     if (hasLL(p) && !seenS.has(p.id)) { seenS.add(p.id); sites.push({ ...LL(p), name: p.name }); }
@@ -106,7 +107,8 @@ function drawMap(m) {
   it.sites.forEach(p => { L.marker([p.lat, p.lng], { icon: mkIcon("site", "الموقع") }).bindTooltip(esc(p.name)).addTo(m.layer); pts.push([p.lat, p.lng]); });
   it.trucks.forEach(x => {
     if (x.t.track && x.t.track.length > 1) L.polyline(x.t.track, { color: "#FD7B00", weight: 4, opacity: .6 }).addTo(m.layer);
-    L.marker([x.lat, x.lng], { icon: mkIcon("truck", esc(veh(x.t.vehicleId).code)), zIndexOffset: 1000 }).bindTooltip(esc(etaTxt(etaInfo(x.t)) + (x.sim ? " (محاكاة تجريبية)" : ""))).addTo(m.layer);
+    const dly = delayOf(x.t);
+    L.marker([x.lat, x.lng], { icon: mkIcon(dly ? "truck late" : "truck", esc(veh(x.t.vehicleId).code) + (dly ? " +" + dly.min + "د" : "")), zIndexOffset: dly ? 1200 : 1000 }).bindTooltip(esc(etaTxt(etaInfo(x.t)) + (x.sim ? " (محاكاة تجريبية)" : ""))).addTo(m.layer);
     pts.push([x.lat, x.lng]);
   });
   if (!m.fitted) { if (pts.length) m.map.fitBounds(pts, { padding: [50, 50], maxZoom: 15 }); else m.map.setView([24.4672, 39.6111], 11); m.fitted = true; }
@@ -116,7 +118,7 @@ function mountMaps() {
   const els = document.querySelectorAll("[data-map]"); if (!els.length) return;
   if (!window.L) { els.forEach(el => el.innerHTML = '<p class="empty">تعذر تحميل الخريطة. تحقق من الاتصال بالإنترنت.</p>'); return; }
   els.forEach(el => {
-    const map = window.L.map(el, { scrollWheelZoom: false });
+    const map = window.L.map(el, { scrollWheelZoom: el.dataset.map === "exec" });
     window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
     const m = { el, map, key: el.dataset.map, layer: window.L.layerGroup().addTo(map), fitted: false }; MAPS.push(m); drawMap(m);
   });
@@ -208,7 +210,7 @@ function navItems() {
   if (!me) return [];
   if (me.role === "customer") return [["dashboard", "الرئيسية", "home"], ["orders", "طلباتي", "list"], ["new", "طلب جديد", "plus"], ["projects", "مشاريعي", "pin"], ["invoices", "فواتيري", "wallet"]];
   if (me.role === "driver") return [["driver", "حمولاتي", "wheel"]];
-  const N = [["dashboard", "لوحة التحكم", "home", "dashboard"], ["orders", "الطلبات", "list", "orders.view_all"], ["new", "طلب جديد", "plus", "orders.create"],
+  const N = [["exec", "الواجهة التنفيذية", "chart", "exec.view"], ["dashboard", "لوحة التحكم", "home", "dashboard"], ["orders", "الطلبات", "list", "orders.view_all"], ["new", "طلب جديد", "plus", "orders.create"],
     ["dispatch", "الجدولة والتوزيع", "cal", "orders.schedule"], ["dispatch", "الجدولة والتوزيع", "cal", "store.prepare"], ["qc", "الجودة والمختبر", "flask", "qc.record"],
     ["finance", "المالية", "wallet", "invoices.manage"], ["finance", "المالية", "wallet", "orders.approve_credit"], ["customers", "العملاء والمشاريع", "users", "customers.manage"],
     ["catalog", "المنتجات والمخزون", "box", "catalog.manage"], ["fleet", "الأسطول والصيانة", "truck", "fleet.manage"], ["reports", "التقارير", "chart", "reports.view"],
@@ -718,7 +720,7 @@ function reportsView() {
 /* ---------- الإعدادات ---------- */
 function settingsView() {
   const c = co();
-  const body = `<form id="sf" class="card form"><h2>بيانات الشركة</h2><div class="g2">${field("اسم الشركة", inp("name", c.name))}${field("العلامة التجارية", inp("brand", c.brand))}${field("رقم واتساب المصنع (دولي)", inp("whatsapp", c.whatsapp, "tel"))}${field("نسبة الضريبة", inp("vatRate", c.vatRate, "number", 'step="0.01"'))}${field("صلاحية عرض السعر (أيام)", inp("quoteDays", c.quoteDays, "number"))}${field("سعة الخلاطة الافتراضية (م³)", inp("mixerDefault", c.mixerDefault, "number", 'step="0.5"'))}${field("الرقم الضريبي للمنشأة (15 رقمًا)", inp("vatNo", c.vatNo, "text", 'inputmode="numeric" dir="ltr" maxlength="15"'))}${field("السجل التجاري", inp("crNo", c.crNo, "text", 'dir="ltr"'))}${field("العنوان الوطني", inp("address", c.address))}${field("الخروج التلقائي بعد عدم النشاط (دقيقة، 0 لإيقافه)", inp("idleMin", c.idleMin ?? 30, "number", 'min="0"'))}</div>
+  const body = `<form id="sf" class="card form"><h2>بيانات الشركة</h2><div class="g2">${field("اسم الشركة", inp("name", c.name))}${field("العلامة التجارية", inp("brand", c.brand))}${field("رقم واتساب المصنع (دولي)", inp("whatsapp", c.whatsapp, "tel"))}${field("نسبة الضريبة", inp("vatRate", c.vatRate, "number", 'step="0.01"'))}${field("صلاحية عرض السعر (أيام)", inp("quoteDays", c.quoteDays, "number"))}${field("سعة الخلاطة الافتراضية (م³)", inp("mixerDefault", c.mixerDefault, "number", 'step="0.5"'))}${field("الرقم الضريبي للمنشأة (15 رقمًا)", inp("vatNo", c.vatNo, "text", 'inputmode="numeric" dir="ltr" maxlength="15"'))}${field("السجل التجاري", inp("crNo", c.crNo, "text", 'dir="ltr"'))}${field("العنوان الوطني", inp("address", c.address))}${field("الخروج التلقائي بعد عدم النشاط (دقيقة، 0 لإيقافه)", inp("idleMin", c.idleMin ?? 30, "number", 'min="0"'))}${field("تنبيه التأخير بعد (دقيقة)", inp("delayMin", c.delayMin ?? 15, "number", 'min="5"'))}${field("الفاصل المخطط بين الحمولات (دقيقة)", inp("pourGap", c.pourGap ?? 30, "number", 'min="5"'))}</div>
   ${field("المصانع والمحطات — سطر لكل محطة: الاسم | خط العرض, خط الطول", `<textarea name="plants" rows="3" dir="rtl">${esc((c.plants || []).map(p => p.name + (hasLL(p) ? " | " + p.lat + ", " + p.lng : "")).join("\n"))}</textarea>`)}<div class="acts end"><button class="btn pri">حفظ</button></div></form>
   <section class="card"><h2>الربط وقاعدة البيانات</h2>${S.mode === "demo" ? `<p>تعمل البوابة الآن <b>بنسخة تجريبية</b> تحفظ البيانات في هذا المتصفح فقط. للتشغيل الفعلي بحسابات حقيقية وبيانات مشتركة، اربطها بـ Supabase (مجاني) باتباع الملف <code>docs/SETUP.md</code> في المستودع.</p><button class="btn ghost" data-act="reset-demo">إعادة البيانات التجريبية</button>` : `<p>متصل بقاعدة بيانات Supabase.</p>`}</section>`;
   const bk = can("backup.manage") ? `<section class="card"><h2>النسخ الاحتياطي والتصدير</h2><p class="mut">نزّل نسخة كاملة من البيانات بصيغة JSON واحفظها لدى قسم تقنية المعلومات. في التشغيل الفعلي يُفعَّل النسخ اليومي التلقائي من لوحة الخادم أيضًا.</p><div class="acts"><button class="btn pri" data-act="backup-export">${ic("down", 18)}تنزيل نسخة احتياطية</button>${S.mode === "demo" ? `<label class="btn ghost">استعادة نسخة<input type="file" accept="application/json" data-act-file="backup" hidden></label>` : ""}<button class="btn ghost" data-act="csv" data-v="orders">الطلبات CSV</button><button class="btn ghost" data-act="csv" data-v="invoices">الفواتير CSV</button></div></section>` : "";
@@ -969,6 +971,7 @@ function ganttHTML(dateStr) {
 /* ---------- تنبيهات لوحة التحكم (مجمّعة لكل دور) ---------- */
 function staffAlerts() {
   const A = [];
+  if (can("exec.view") || can("orders.schedule")) delayedTickets().forEach(([t, d]) => A.push([d.level, veh(t.vehicleId).code + " — " + d.why + " (+" + d.min + " د)", can("exec.view") ? "#/exec" : "#/order/" + t.orderId]));
   if (can("fleet.manage")) S.list("vehicles").forEach(v => vehAlerts(v).forEach(a => A.push([a[1], v.code + " — " + a[0], "#/fleet"])));
   if (can("catalog.manage")) lowStock().forEach(p => A.push(["warn", "مخزون منخفض: " + p.name + " (" + num(p.stock, 0) + " " + p.unit + ")", "#/catalog"]));
   if (can("qc.record")) { testsDue().forEach(([s, d]) => A.push(["warn", "اختبار " + d + " يوم مستحق — " + ((S.get("orders", s.orderId) || {}).no || ""), "#/qc"])); S.list("samples").filter(s => s.r28 != null && s.r28 < s.fc).forEach(s => A.push(["bad", "عينة غير مطابقة — " + ((S.get("orders", s.orderId) || {}).no || ""), "#/order/" + s.orderId])); }
@@ -976,12 +979,116 @@ function staffAlerts() {
   return A;
 }
 
+/* =================== الواجهة التنفيذية ومراقبة التأخير =================== */
+const DELAY_MIN = () => +(co().delayMin || 15);
+const POUR_GAP = () => +(co().pourGap || 30);
+const minsAgo = iso => iso ? (Date.now() - new Date(iso).getTime()) / 60000 : null;
+const atToday = (hhmm, addMin) => { const [h, m] = (hhmm || "07:00").split(":").map(Number); const d = new Date(); d.setHours(h, m + (addMin || 0), 0, 0); return d; };
+function travelMin(o) { const a = plant(o.plantId), b = proj(o.projectId); return hasLL(a) && hasLL(b) ? Math.round(hav(LL(a), LL(b)) * ROAD / SPEED * 60) : 30; }
+function plannedArrival(t) {
+  const o = S.get("orders", t.orderId); if (!o || o.date !== BM.today() || !o.time) return null;
+  const T = ordTickets(o.id).slice().sort((a, b) => a.no.localeCompare(b.no)), k = Math.max(0, T.findIndex(x => x.id === t.id));
+  return atToday(o.time, o.type === "concrete" ? k * POUR_GAP() : 0);
+}
+/* يرجع { min, why, level } أو null */
+function delayOf(t) {
+  const o = S.get("orders", t.orderId); if (!o || o.date !== BM.today()) return null;
+  const lim = DELAY_MIN(), plan = plannedArrival(t), now = Date.now(), ts = t.ts || {};
+  if (t.status === "assigned" && plan) { const mustLoad = plan.getTime() - (travelMin(o) + LOADMIN) * 60000; const late = (now - mustLoad) / 60000; if (late > lim) return { min: Math.round(late), why: "لم تبدأ التحميل", level: late > lim * 2 ? "bad" : "warn" }; }
+  if (t.status === "loading") { const m = minsAgo(ts.loading); if (m != null && m > LOADMIN + lim) return { min: Math.round(m - LOADMIN), why: "التحميل متأخر", level: "warn" }; }
+  if (t.status === "departed") {
+    if (S.mode !== "demo" && t.pos && minsAgo(t.pos.at) > 10) return { min: Math.round(minsAgo(t.pos.at)), why: "انقطاع إشارة الموقع", level: "warn" };
+    const e = etaInfo(t); if (e && e.at && plan) { const late = (e.at.getTime() - plan.getTime()) / 60000; if (late > lim) return { min: Math.round(late), why: "الوصول المتوقع بعد الموعد", level: late > lim * 2 ? "bad" : "warn" }; }
+  }
+  if (t.status === "arrived") { const m = minsAgo(ts.arrived); if (m != null && m > 30) return { min: Math.round(m), why: "انتظار في الموقع قبل الصب", level: "warn" }; }
+  if (t.status === "pouring") { const m = minsAgo(ts.pouring); if (m != null && m > 75) return { min: Math.round(m), why: "الصب أطول من المعتاد", level: "warn" }; }
+  return null;
+}
+function delayedTickets() { return S.list("tickets").map(t => [t, delayOf(t)]).filter(x => x[1]).sort((a, b) => b[1].min - a[1].min); }
+
+/* تنبيه فوري عند ظهور تأخير جديد */
+const SEEN = new Set(JSON.parse(sessionStorage.getItem("bm-dl") || "[]"));
+let SOUND = localStorage.getItem("bm-sound") !== "0";
+function beep() { try { const C = new (window.AudioContext || window.webkitAudioContext)(), o = C.createOscillator(), g = C.createGain(); o.type = "sine"; o.frequency.value = 880; g.gain.setValueAtTime(.0001, C.currentTime); g.gain.exponentialRampToValueAtTime(.25, C.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, C.currentTime + .6); o.connect(g).connect(C.destination); o.start(); o.stop(C.currentTime + .65); } catch (_) {} }
+function watchDelays() {
+  if (!me || !(can("exec.view") || can("orders.schedule"))) return;
+  const fresh = delayedTickets().filter(([t, d]) => !SEEN.has(t.id + ":" + d.why));
+  fresh.forEach(([t, d]) => {
+    SEEN.add(t.id + ":" + d.why);
+    const o = S.get("orders", t.orderId), msg = `${veh(t.vehicleId).code} — ${d.why} (${d.min} د) · ${proj(o.projectId).name}`;
+    toast("⚠ " + msg, true);
+    try { if (window.Notification && Notification.permission === "granted") new Notification("تأخير شاحنة — بيتومكس", { body: msg, tag: t.id }); } catch (_) {}
+  });
+  if (fresh.length && SOUND) beep();
+  sessionStorage.setItem("bm-dl", JSON.stringify([...SEEN]));
+}
+setInterval(watchDelays, 20000);
+
+/* الواجهة */
+function execKpis() {
+  const td = BM.today(), O = S.list("orders").filter(o => o.date === td && o.type === "concrete" && !["cancelled", "rejected"].includes(o.status));
+  const planned = O.reduce((s, o) => s + (+(o.items.find(i => prod(i.productId).cat === "concrete") || {}).qty || 0), 0);
+  const deliv = O.reduce((s, o) => s + (deliveredQty(o) || 0), 0);
+  const V = S.list("vehicles"), onRoad = S.list("tickets").filter(t => ACTIVE.includes(t.status)).length;
+  const dl = delayedTickets(), k = opsKpis(td);
+  const mStart = td.slice(0, 8) + "01", sales = S.list("invoices").filter(i => i.date >= mStart).reduce((s, i) => s + i.total, 0);
+  const late = S.list("invoices").filter(i => i.total - (i.paid || 0) > 0.01 && i.due < td).reduce((s, i) => s + i.total - (i.paid || 0), 0);
+  const tile = (lbl, val, sub, cls) => `<div class="xk ${cls || ""}"><span>${lbl}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  return tile("خرسانة اليوم", `${num(deliv, 1)} <i>/ ${num(planned, 1)} م³</i>`, `<span class="xbar"><em style="width:${planned ? Math.min(100, deliv / planned * 100) : 0}%"></em></span>`) +
+    tile("شاحنات في الطريق", `${onRoad} <i>/ ${V.filter(v => v.status === "active").length}</i>`, "من الأسطول العامل") +
+    tile("تأخيرات الآن", dl.length, dl.length ? "تحتاج متابعة" : "كل الشاحنات في الوقت", dl.length ? "bad" : "ok") +
+    tile("الوصول في الموعد اليوم", k.onTime == null ? "—" : k.onTime + "٪", k.measured + " صبّة مقاسة") +
+    tile("مبيعات الشهر", money(sales), "مفوتر شامل الضريبة") +
+    tile("مستحقات متأخرة", money(late), "تجاوزت الاستحقاق", late > 0 ? "warn" : "");
+}
+function execDelays() {
+  const dl = delayedTickets();
+  if (!dl.length) return `<div class="xok">${ic("truck", 22)}<b>لا توجد شاحنات متأخرة</b><small>آخر فحص ${hm(new Date())}</small></div>`;
+  return dl.map(([t, d]) => { const o = S.get("orders", t.orderId), p = proj(o.projectId), dr = user(t.driverId), c = cust(o.customerId);
+    return `<article class="xd ${d.level}"><div class="xdh"><b>${esc(veh(t.vehicleId).code)}</b><span>+${d.min} د</span></div><p>${esc(d.why)}</p><small>${esc(t.no)} · ${esc(o.no)} · ${esc(p.name)}<br>${esc(c.name)}${plannedArrival(t) ? " · الموعد " + hm(plannedArrival(t)) : ""}</small>
+    <div class="xda">${dr.phone ? `<a class="btn ghost sm" href="tel:${esc(dr.phone)}">${ic("phone", 15)}السائق</a>` : ""}${c.phone ? `<a class="btn ghost sm" target="_blank" rel="noopener" href="${wa(c.phone, `السلام عليكم ${c.name}، نعتذر عن تأخر الشاحنة ${veh(t.vehicleId).code} لطلبكم ${o.no}. ${etaTxt(etaInfo(t))}`)}">${ic("wa", 15)}إبلاغ العميل</a>` : ""}<a class="btn ghost sm" href="#/order/${o.id}">الطلب</a></div></article>`; }).join("");
+}
+function execPours() {
+  const td = BM.today(), O = S.list("orders").filter(o => o.date === td && ["scheduled", "in_progress", "shipped", "delivered", "preparing"].includes(o.status)).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+  if (!O.length) return `<p class="empty">لا توجد صبّات أو شحنات اليوم.</p>`;
+  return `<table class="tbl"><thead><tr><th>الوقت</th><th>الطلب</th><th>العميل والموقع</th><th>التقدم</th><th>الشاحنات</th><th>الحالة</th></tr></thead><tbody>${O.map(o => { const T = ordTickets(o.id), q = (o.items.find(i => prod(i.productId).cat === "concrete") || {}).qty || 0, dq = deliveredQty(o) || 0, late = T.some(t => delayOf(t));
+    return `<tr data-href="#/order/${o.id}" class="${late ? "xlate" : ""}"><td class="nw"><b>${esc(o.time || "—")}</b></td><td class="nw">${esc(o.no)}<small>${esc(mainProduct(o).split(" · ")[0])}</small></td><td>${esc(cust(o.customerId).name)}<small>${esc(proj(o.projectId).name)}</small></td><td style="min-width:150px">${o.type === "concrete" ? `<div class="prog sm"><span>${num(dq, 1)} / ${num(q, 1)} م³</span><div class="bar"><i style="width:${q ? Math.min(100, dq / q * 100) : 0}%"></i></div></div>` : "—"}</td><td class="nw">${T.map(t => `<span class="tdot ${delayOf(t) ? "bad" : ACTIVE.includes(t.status) ? "on" : t.status === "done" || t.status === "returned" ? "dn" : ""}" title="${esc(veh(t.vehicleId).code + " · " + tkLabel(t))}"></span>`).join("")}</td><td>${late ? `<span class="chip" style="--c:#D70015">متأخر</span>` : chip(o.status)}</td></tr>`; }).join("")}</tbody></table>`;
+}
+function execTrend() {
+  const days = [...Array(14)].map((_, k) => BM.today(-13 + k));
+  const vol = days.map(d => S.list("tickets").filter(t => (t.status === "done" || t.status === "returned") && (S.get("orders", t.orderId) || {}).date === d).reduce((s, t) => s + (+t.qty || 0), 0));
+  const mx = Math.max(1, ...vol);
+  const pl = {}; S.list("tickets").filter(t => (S.get("orders", t.orderId) || {}).date === BM.today()).forEach(t => { const o = S.get("orders", t.orderId); pl[o.plantId] = (pl[o.plantId] || 0) + (+t.qty || 0); });
+  const fl = { active: 0, road: 0, maint: 0, idle: 0 }; S.list("vehicles").forEach(v => { if (v.status !== "active") fl.maint++; else if (S.list("tickets").some(t => t.vehicleId === v.id && ACTIVE.includes(t.status))) fl.road++; else fl.idle++; });
+  return `<section class="card"><h2>الخرسانة المسلّمة — آخر 14 يومًا (م³)</h2><div class="vbars">${vol.map((v, k) => `<div class="vb" title="${days[k]}: ${num(v, 1)} م³"><i style="height:${v / mx * 100}%"></i></div>`).join("")}</div><div class="vlab"><span>${fmtDate(days[0])}</span><span>اليوم</span></div></section>
+  <section class="card"><h2>المحطات والأسطول اليوم</h2>${(co().plants || []).map(p => `<div class="hb"><span>${esc(p.name)}</span><div class="bar"><i style="width:${(pl[p.id] || 0) / Math.max(1, ...Object.values(pl)) * 100}%"></i></div><b>${num(pl[p.id] || 0, 1)} م³</b></div>`).join("")}
+  <div class="xfl"><div><b>${fl.road}</b><span>في الطريق</span></div><div><b>${fl.idle}</b><span>متاحة</span></div><div class="m"><b>${fl.maint}</b><span>صيانة</span></div></div></section>`;
+}
+function execView() {
+  const perm = window.Notification ? Notification.permission : "denied";
+  const body = `<div class="xtop"><div><b id="xclock">${hm(new Date())}</b><span>${fmtDate(BM.today())} · يتحدث تلقائيًا كل 15 ثانية</span></div><div class="acts">${perm === "default" ? `<button class="btn ghost sm" data-act="x-notif">${ic("bell", 16)}تفعيل إشعارات المتصفح</button>` : ""}<button class="btn ghost sm" data-act="x-sound">${SOUND ? "🔔 الصوت مفعّل" : "🔕 الصوت متوقف"}</button><button class="btn ghost sm" data-act="x-full">ملء الشاشة</button></div></div>
+  <div class="xkpis" id="x-kpis">${execKpis()}</div>
+  <div class="xgrid"><section class="card xmap"><div class="h2row"><h2>الخريطة الحية — المصانع والمواقع والشاحنات</h2><span class="xleg"><i class="l1"></i>في الطريق <i class="l2"></i>متأخرة <i class="l3"></i>موقع <i class="l4"></i>مصنع</span></div><div class="map xh" data-map="exec"></div></section>
+  <section class="card xalerts"><h2>${ic("bell", 18)} تنبيهات التأخير</h2><div id="x-delays">${execDelays()}</div><p class="mut sm">الحد: ${DELAY_MIN()} دقيقة بعد الموعد، والفاصل بين الحمولات ${POUR_GAP()} دقيقة (من الإعدادات).</p></section></div>
+  <section class="card flush"><h2 class="pad">صبّات وشحنات اليوم</h2><div class="scroll" id="x-pours">${execPours()}</div></section>
+  <div class="grid2">${execTrend()}</div>`;
+  return shell("exec", "الواجهة التنفيذية", body);
+}
+function execRefresh() {
+  if (!me || !location.hash.startsWith("#/exec") || document.querySelector(".modal")) return;
+  const set = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
+  set("x-kpis", execKpis()); set("x-delays", execDelays()); set("x-pours", execPours());
+  const c = document.getElementById("xclock"); if (c) c.textContent = hm(new Date());
+  MAPS.forEach(drawMap);
+}
+setInterval(execRefresh, 15000);
+
 /* ---------- العرض والتوجيه ---------- */
 let keepScroll = false;
 function render() {
   if (!me) { app.innerHTML = loginView(); return; }
   const h = (location.hash || "").replace(/^#\/?/, ""), [r, id] = h.split("/");
-  const def = me.role === "driver" ? "driver" : "dashboard";
+  const def = me.role === "driver" ? "driver" : me.role === "manager" ? "exec" : "dashboard";
   const R = {
     dashboard: () => can("dashboard") || me.role === "customer" ? dashboardView() : null,
     orders: () => ordersView(), order: () => orderView(id),
@@ -998,7 +1105,8 @@ function render() {
     users: () => can("users.manage") ? usersView() : null,
     reports: () => can("reports.view") ? reportsView() : null,
     settings: () => can("settings.manage") ? settingsView() : null,
-    audit: () => can("audit.view") ? auditView() : null
+    audit: () => can("audit.view") ? auditView() : null,
+    exec: () => can("exec.view") ? execView() : null
   };
   const html = (R[r] || R[def])() || R[def]();
   app.innerHTML = html;
@@ -1013,7 +1121,7 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   try {
-    if (a === "demo-login") { me = S.get("users", id); sessionStorage.setItem("bm-me", id); lastAct = Date.now(); logAudit("login", "session", { id: me.id, name: me.name }); location.hash = me.role === "driver" ? "#/driver" : "#/dashboard"; render(); }
+    if (a === "demo-login") { me = S.get("users", id); sessionStorage.setItem("bm-me", id); lastAct = Date.now(); logAudit("login", "session", { id: me.id, name: me.name }); location.hash = me.role === "driver" ? "#/driver" : me.role === "manager" ? "#/exec" : "#/dashboard"; render(); }
     else if (a === "logout") { await logAudit("logout", "session", { id: me.id, name: me.name }); stopShare(); await S.signOut(); me = null; sessionStorage.removeItem("bm-me"); location.hash = ""; render(); }
     else if (a === "reset-demo") { S.reset(); toast("تمت إعادة البيانات التجريبية"); if (me) me = S.get("users", me.id); render(); }
     else if (a === "menu") document.getElementById("side").classList.toggle("open");
@@ -1047,6 +1155,9 @@ document.addEventListener("click", async e => {
     }
     else if (a === "dd-today") { DD = BM.today(); render(); }
     else if (a === "mt-log") maintModal(id);
+    else if (a === "x-sound") { SOUND = !SOUND; localStorage.setItem("bm-sound", SOUND ? "1" : "0"); if (SOUND) beep(); keepScroll = true; render(); }
+    else if (a === "x-notif") { if (window.Notification) await Notification.requestPermission(); keepScroll = true; render(); }
+    else if (a === "x-full") { const el = document.documentElement; if (!document.fullscreenElement) el.requestFullscreen && el.requestFullscreen(); else document.exitFullscreen(); }
     else if (a === "prod-in") productionModal(id);
     else if (a === "stock-log") stockLogModal(id);
     else if (a === "q-cert") printQualityCert(id);
@@ -1076,7 +1187,7 @@ document.addEventListener("change", e => {
 document.addEventListener("submit", async e => {
   if (e.target.id === "nof") { e.preventDefault(); const d = document.getElementById("directQuote"); try { await submitNew(d && d.checked); } catch (err) { toast(err.message, true); } }
   if (e.target.id === "sf") { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target).entries()); const c = co(); const old = c.plants || [];
-    Object.assign(c, { name: d.name, brand: d.brand, vatNo: (d.vatNo || "").replace(/\D/g, ""), crNo: d.crNo || "", address: d.address || "", idleMin: +d.idleMin || 0, whatsapp: d.whatsapp.replace(/\D/g, ""), vatRate: +d.vatRate, quoteDays: +d.quoteDays, mixerDefault: +d.mixerDefault, plants: d.plants.split("\n").map(x => x.trim()).filter(Boolean).map((line, i) => { const [n, ll] = line.split("|").map(x => x.trim()); const ex = old.find(p => p.name === n) || { id: "pl" + (i + 1) + "_" + Date.now().toString(36), name: n }; const m = (ll || "").match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); return Object.assign({}, ex, { name: n }, m ? { lat: +m[1], lng: +m[2] } : {}); }) });
+    Object.assign(c, { name: d.name, brand: d.brand, vatNo: (d.vatNo || "").replace(/\D/g, ""), crNo: d.crNo || "", address: d.address || "", idleMin: +d.idleMin || 0, delayMin: +d.delayMin || 15, pourGap: +d.pourGap || 30, whatsapp: d.whatsapp.replace(/\D/g, ""), vatRate: +d.vatRate, quoteDays: +d.quoteDays, mixerDefault: +d.mixerDefault, plants: d.plants.split("\n").map(x => x.trim()).filter(Boolean).map((line, i) => { const [n, ll] = line.split("|").map(x => x.trim()); const ex = old.find(p => p.name === n) || { id: "pl" + (i + 1) + "_" + Date.now().toString(36), name: n }; const m = (ll || "").match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); return Object.assign({}, ex, { name: n }, m ? { lat: +m[1], lng: +m[2] } : {}); }) });
     await S.put("settings", c); toast("تم الحفظ"); }
   if (e.target.id === "lf") { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target).entries()), er = document.getElementById("lerr"); er.textContent = "";
     try { const signup = !document.getElementById("su").hidden;
