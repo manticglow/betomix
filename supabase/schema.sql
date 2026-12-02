@@ -5,7 +5,7 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   name text not null default '',
-  role text not null default 'customer' check (role in ('admin','manager','sales','finance','dispatch','qc','store','driver','customer')),
+  role text not null default 'customer' check (role in ('admin','manager','sales','finance','dispatch','qc','store','hr','driver','customer')),
   customer_id text,
   phone text default '',
   active boolean not null default true,
@@ -34,7 +34,7 @@ end $$;
 
 -- ٢) جداول البيانات (كل سجل محفوظ كـ JSON مع رقم العميل لصلاحيات العرض)
 do $$ declare t text; begin
-  foreach t in array array['catalog','customers','projects','vehicles','settings','orders','tickets','samples','invoices','payments','maintenance','stocklog','audit'] loop
+  foreach t in array array['catalog','customers','projects','vehicles','settings','orders','tickets','samples','invoices','payments','maintenance','stocklog','audit','attendance','hrreq'] loop
     execute format('create table if not exists public.%I (id text primary key, customer_id text, data jsonb not null, updated_at timestamptz default now())', t);
     execute format('alter table public.%I enable row level security', t);
   end loop;
@@ -72,6 +72,20 @@ drop policy if exists a_ins on public.audit;
 create policy a_ins on public.audit for insert with check (auth.uid() is not null and data->>'by' = auth.uid()::text);
 drop policy if exists a_read on public.audit;
 create policy a_read on public.audit for select using (public.my_role() in ('admin','manager'));
+
+-- الموارد البشرية: الموظف يسجل حضوره ويقدم طلباته ويقرأ سجله، والموارد البشرية والإدارة تقرأ وتعتمد الكل
+do $$ declare t text; begin
+  foreach t in array array['attendance','hrreq'] loop
+    execute format('drop policy if exists h_read on public.%I', t);
+    execute format('create policy h_read on public.%I for select using (data->>''userId'' = auth.uid()::text or public.my_role() in (''admin'',''manager'',''hr''))', t);
+    execute format('drop policy if exists h_ins on public.%I', t);
+    execute format('create policy h_ins on public.%I for insert with check (public.is_staff() and (data->>''userId'' = auth.uid()::text or public.my_role() in (''admin'',''manager'',''hr'')))', t);
+    execute format('drop policy if exists h_upd on public.%I', t);
+    execute format('create policy h_upd on public.%I for update using (data->>''userId'' = auth.uid()::text or public.my_role() in (''admin'',''manager'',''hr'')) with check (public.my_role() in (''admin'',''manager'',''hr'') or (data->>''userId'' = auth.uid()::text and coalesce(data->>''status'',''pending'') in (''pending'',''cancelled'')))', t);
+    execute format('drop policy if exists h_del on public.%I', t);
+    execute format('create policy h_del on public.%I for delete using (public.my_role() in (''admin'',''hr''))', t);
+  end loop;
+end $$;
 
 -- العميل يضيف مشاريعه وطلباته ويعدّل طلبه (اعتماد العرض أو الإلغاء)
 drop policy if exists c_ins on public.projects;

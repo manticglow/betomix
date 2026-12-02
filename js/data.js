@@ -6,7 +6,7 @@ const BM = window.BM = window.BM || {};
 BM.ROLES = {
   admin: "مدير النظام", manager: "الإدارة", sales: "المبيعات", finance: "المالية",
   dispatch: "التشغيل والجدولة", qc: "الجودة والمختبر", store: "مستودع المنتجات",
-  driver: "سائق", customer: "عميل"
+  hr: "الموارد البشرية", driver: "سائق", customer: "عميل"
 };
 
 /* ---------- الصلاحيات ---------- */
@@ -32,18 +32,21 @@ BM.PERMS = [
   ["settings.manage", "الإعدادات"],
   ["exec.view", "الواجهة التنفيذية"],
   ["audit.view", "سجل التدقيق"],
-  ["backup.manage", "النسخ الاحتياطي والتصدير"]
+  ["backup.manage", "النسخ الاحتياطي والتصدير"],
+  ["hr.self", "خدماتي: الحضور والطلبات"],
+  ["hr.manage", "الموارد البشرية"]
 ];
 const ALL = BM.PERMS.map(p => p[0]);
 BM.DEFAULT_MATRIX = {
   admin: ALL.slice(),
-  manager: ["dashboard", "orders.view_all", "orders.create", "orders.quote", "orders.accept", "orders.approve_credit", "orders.schedule", "orders.cancel", "tickets.manage", "store.prepare", "qc.record", "invoices.manage", "customers.manage", "catalog.manage", "fleet.manage", "reports.view", "audit.view", "exec.view"],
-  sales: ["dashboard", "orders.view_all", "orders.create", "orders.quote", "orders.accept", "orders.cancel", "customers.manage", "reports.view"],
-  finance: ["dashboard", "orders.view_all", "orders.approve_credit", "orders.cancel", "invoices.manage", "customers.manage", "reports.view"],
-  dispatch: ["dashboard", "orders.view_all", "orders.schedule", "tickets.manage", "fleet.manage", "store.prepare"],
-  qc: ["dashboard", "orders.view_all", "qc.record"],
-  store: ["dashboard", "orders.view_all", "store.prepare", "tickets.manage", "catalog.manage"],
-  driver: ["tickets.drive"],
+  manager: ["dashboard", "orders.view_all", "orders.create", "orders.quote", "orders.accept", "orders.approve_credit", "orders.schedule", "orders.cancel", "tickets.manage", "store.prepare", "qc.record", "invoices.manage", "customers.manage", "catalog.manage", "fleet.manage", "reports.view", "audit.view", "exec.view", "hr.self", "hr.manage"],
+  sales: ["dashboard", "orders.view_all", "orders.create", "orders.quote", "orders.accept", "orders.cancel", "customers.manage", "reports.view", "hr.self"],
+  finance: ["dashboard", "orders.view_all", "orders.approve_credit", "orders.cancel", "invoices.manage", "customers.manage", "reports.view", "hr.self"],
+  dispatch: ["dashboard", "orders.view_all", "orders.schedule", "tickets.manage", "fleet.manage", "store.prepare", "hr.self"],
+  qc: ["dashboard", "orders.view_all", "qc.record", "hr.self"],
+  store: ["dashboard", "orders.view_all", "store.prepare", "tickets.manage", "catalog.manage", "hr.self"],
+  hr: ["dashboard", "hr.self", "hr.manage", "reports.view"],
+  driver: ["tickets.drive", "hr.self"],
   customer: ["orders.create"]
 };
 
@@ -86,9 +89,11 @@ function seed() {
   const users = [
     ["u_admin", "مدير النظام", "admin"], ["u_mgr", "المدير العام", "manager"], ["u_sales", "مندوب المبيعات", "sales"],
     ["u_fin", "المحاسب", "finance"], ["u_disp", "مشرف التشغيل", "dispatch"], ["u_qc", "مهندس الجودة", "qc"],
-    ["u_store", "أمين المستودع", "store"], ["u_d1", "سائق — خلاطة BM-101", "driver"], ["u_d2", "سائق — خلاطة BM-102", "driver"],
+    ["u_store", "أمين المستودع", "store"], ["u_hr", "أخصائية الموارد البشرية", "hr"], ["u_d1", "سائق — خلاطة BM-101", "driver"], ["u_d2", "سائق — خلاطة BM-102", "driver"],
     ["u_d3", "سائق — سطحة BM-301", "driver"], ["u_cus1", "مؤسسة البناء المتين (عميل)", "customer", "cus1"], ["u_cus2", "شركة الأفق للمقاولات (عميل)", "customer", "cus2"]
   ].map(([id, name, role, customerId]) => ({ id, name, role, customerId: customerId || null, phone: "", active: true }));
+  const HRD = { u_admin: ["تقنية المعلومات", "مدير النظام", 2019], u_mgr: ["الإدارة", "المدير العام", 2016], u_sales: ["المبيعات", "مندوب مبيعات", 2022], u_fin: ["المالية", "محاسب", 2021], u_disp: ["التشغيل", "مشرف تشغيل", 2018], u_qc: ["الجودة", "مهندس جودة", 2023], u_store: ["المستودع", "أمين مستودع", 2020], u_hr: ["الموارد البشرية", "أخصائية موارد بشرية", 2024], u_d1: ["الأسطول", "سائق خلاطة", 2017], u_d2: ["الأسطول", "سائق خلاطة", 2021], u_d3: ["الأسطول", "سائق سطحة", 2024] };
+  let en = 1001; users.forEach(u => { const h = HRD[u.id]; if (!h) return; Object.assign(u, { empNo: "E" + (en++), dept: h[0], title: h[1], joinDate: h[2] + "-0" + (1 + (en % 8)) + "-15" }); });
 
   const customers = [
     { id: "cus1", name: "مؤسسة البناء المتين", phone: "966500000001", city: "المدينة المنورة", terms: "credit", creditLimit: 150000, vat: "", cr: "", active: true },
@@ -109,7 +114,7 @@ function seed() {
     { id: "v6", code: "BM-401", type: "tipper", capacity: 18, plate: "", driverId: null, status: "active", istimaraExp: BM.today(25), insuranceExp: BM.today(330), inspectionExp: BM.today(210), odometer: 99800, nextServiceKm: 105000 }
   ];
   const settings = [
-    { id: "company", name: "شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة", brand: "بيتومكس", vatNo: "", crNo: "", address: "المدينة المنورة — المدن الصناعية، شارع 87", idleMin: 30, delayMin: 15, pourGap: 30, vatRate: 0.15, whatsapp: "966500000000", quoteDays: 7, mixerDefault: 10, plants: [{ id: "pl1", name: "المصنع الرئيسي — المدن الصناعية", lat: 24.4262, lng: 39.5468 }, { id: "pl2", name: "محطة وادي الفرع", lat: 23.9910, lng: 39.0860 }] },
+    { id: "company", name: "شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة", brand: "بيتومكس", vatNo: "", crNo: "", address: "المدينة المنورة — المدن الصناعية، شارع 87", idleMin: 30, delayMin: 15, pourGap: 30, workStart: "07:00", workEnd: "16:00", graceMin: 10, annualLeave: 21, vatRate: 0.15, whatsapp: "966500000000", quoteDays: 7, mixerDefault: 10, plants: [{ id: "pl1", name: "المصنع الرئيسي — المدن الصناعية", lat: 24.4262, lng: 39.5468 }, { id: "pl2", name: "محطة وادي الفرع", lat: 23.9910, lng: 39.0860 }] },
     { id: "perms", matrix: BM.DEFAULT_MATRIX }
   ];
   const orders = [], tickets = [], samples = [], invoices = [], payments = [];
@@ -141,13 +146,40 @@ function seed() {
     { id: "m1", vehicleId: "v3", date: BM.today(-2), kind: "إصلاح", desc: "تسريب هيدروليك في الحلة", cost: 2800, odometer: 120400, by: "u_disp" },
     { id: "m2", vehicleId: "v1", date: BM.today(-40), kind: "صيانة دورية", desc: "تغيير زيت وفلاتر", cost: 950, odometer: 79500, by: "u_disp" }
   ];
+  /* الحضور: آخر 25 يومًا (بدون الجمعة) لكل الموظفين */
+  const attendance = [], staff = users.filter(u => u.role !== "customer");
+  const rnd = (a, b) => { let h = 0; const t = a + "|" + b; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h % 1000) / 1000; };
+  const isoAt = (d, m) => { const x = new Date(d + "T00:00:00"); x.setMinutes(m); return x.toISOString(); };
+  for (let k = 25; k >= 0; k--) {
+    const d = BM.today(-k), wd = new Date(d + "T12:00").getDay(); if (wd === 5) continue;
+    staff.forEach(u => {
+      const r = rnd(u.id, d);
+      if (u.id === "u_store" && k <= 2) return; // في إجازة
+      if (k === 0) { if (u.id === "u_qc" || nowM < 7 * 60 + 5) return; }
+      if (r < 0.05 && k > 0) return; // غياب
+      const inM = 7 * 60 - 12 + Math.round(r * 30) + (u.id === "u_sales" && k === 0 ? 25 : 0) + (r > 0.85 ? 18 : 0);
+      const rec = { id: "at_" + u.id + "_" + d, userId: u.id, date: d, in: isoAt(d, inM), inLoc: null };
+      if (k > 0) { rec.out = isoAt(d, 16 * 60 + Math.round(rnd(d, u.id) * 40) - 10); }
+      attendance.push(rec);
+    });
+  }
+  /* طلبات الموظفين */
+  const H = (st, by, at, note) => ({ status: st, by, at, note: note || "" });
+  const hrreq = [
+    { id: "hr1", no: "HR-1001", userId: "u_d1", type: "leave", sub: "annual", from: BM.today(12), to: BM.today(18), days: 6, reason: "إجازة عائلية", status: "pending", at: isoAgo(60 * 20), history: [H("pending", "u_d1", isoAgo(60 * 20))] },
+    { id: "hr2", no: "HR-1002", userId: "u_sales", type: "permission", date: BM.today(1), fromT: "13:00", toT: "15:00", reason: "مراجعة حكومية", status: "pending", at: isoAgo(90), history: [H("pending", "u_sales", isoAgo(90))] },
+    { id: "hr3", no: "HR-1003", userId: "u_qc", type: "salary_cert", to: "البنك الأهلي", lang: "ar", reason: "طلب تمويل", status: "pending", at: isoAgo(300), history: [H("pending", "u_qc", isoAgo(300))] },
+    { id: "hr4", no: "HR-1004", userId: "u_store", type: "leave", sub: "annual", from: BM.today(-2), to: BM.today(3), days: 5, reason: "سفر", status: "approved", at: isoAgo(60 * 24 * 9), history: [H("pending", "u_store", isoAgo(60 * 24 * 9)), H("approved", "u_hr", isoAgo(60 * 24 * 8), "معتمد")] },
+    { id: "hr5", no: "HR-1005", userId: "u_disp", type: "advance", amount: 3000, months: 3, reason: "ظرف طارئ", status: "rejected", at: isoAgo(60 * 24 * 15), history: [H("pending", "u_disp", isoAgo(60 * 24 * 15)), H("rejected", "u_mgr", isoAgo(60 * 24 * 14), "تجاوز الحد المسموح للسلف هذا الربع")] },
+    { id: "hr6", no: "HR-1006", userId: "u_fin", type: "experience", to: "لمن يهمه الأمر", lang: "ar", reason: "", status: "approved", at: isoAgo(60 * 24 * 20), history: [H("pending", "u_fin", isoAgo(60 * 24 * 20)), H("approved", "u_hr", isoAgo(60 * 24 * 19))] }
+  ];
   const stocklog = [{ id: "sl1", productId: "blk20", date: BM.today(-1), qty: 6000, kind: "إنتاج", note: "إنتاج وردية الصباح", by: "u_store" }];
   samples.push({ id: "s3", orderId: "o4", ticketId: "t5", cubes: 3, fc: 30, cast: BM.today(-7), r7: null, r28: null });
   invoices.push({ id: "i0", no: "INV-2998", orderId: "o4", customerId: "cus2", date: BM.today(-75), due: BM.today(-45), issuedAt: new Date(Date.now() - 75 * 864e5).toISOString(), lines: [{ name: "بلوك مفرغ 20 سم", qty: 5000, unit: "حبة", price: 3.2 }], subtotal: 16000, vat: 2400, total: 18400, paid: 8000 });
   payments.push({ id: "p0", invoiceId: "i0", customerId: "cus2", amount: 8000, method: "شيك", date: BM.today(-50), ref: "" });
-  return { catalog: c, users, customers, projects, vehicles, settings, orders, tickets, samples, invoices, payments, maintenance, stocklog, audit: [] };
+  return { catalog: c, users, customers, projects, vehicles, settings, orders, tickets, samples, invoices, payments, maintenance, stocklog, audit: [], attendance, hrreq };
 }
-BM.TABLES = ["catalog", "users", "customers", "projects", "vehicles", "settings", "orders", "tickets", "samples", "invoices", "payments", "maintenance", "stocklog", "audit"];
+BM.TABLES = ["catalog", "users", "customers", "projects", "vehicles", "settings", "orders", "tickets", "samples", "invoices", "payments", "maintenance", "stocklog", "audit", "attendance", "hrreq"];
 
 /* ---------- التخزين ---------- */
 const LS = "bm-portal-v2";
@@ -170,11 +202,13 @@ BM.store = {
   /* ترقية بيانات محفوظة من نسخة سابقة */
   migrate() {
     const C = this.cache;
-    ["maintenance", "stocklog", "audit"].forEach(t => { C[t] = C[t] || []; });
+    ["maintenance", "stocklog", "audit", "attendance", "hrreq"].forEach(t => { C[t] = C[t] || []; });
     const pm = (C.settings || []).find(x => x.id === "perms");
-    if (pm && pm.matrix) { pm.matrix.admin = BM.PERMS.map(p => p[0]); ["audit.view", "exec.view"].forEach(k => { if (pm.matrix.manager && !pm.matrix.manager.includes(k)) pm.matrix.manager.push(k); }); }
+    if (pm && pm.matrix) { pm.matrix.admin = BM.PERMS.map(p => p[0]); ["audit.view", "exec.view", "hr.self", "hr.manage"].forEach(k => { if (pm.matrix.manager && !pm.matrix.manager.includes(k)) pm.matrix.manager.push(k); });
+      ["sales", "finance", "dispatch", "qc", "store", "driver"].forEach(r => { if (pm.matrix[r] && !pm.matrix[r].includes("hr.self")) pm.matrix[r].push("hr.self"); });
+      if (!pm.matrix.hr) pm.matrix.hr = BM.DEFAULT_MATRIX.hr.slice(); }
     const co = (C.settings || []).find(x => x.id === "company");
-    if (co) { co.idleMin = co.idleMin || 30; if (co.vatNo == null) co.vatNo = ""; if (co.crNo == null) co.crNo = ""; if (co.address == null) co.address = ""; }
+    if (co) { co.workStart = co.workStart || "07:00"; co.workEnd = co.workEnd || "16:00"; if (co.graceMin == null) co.graceMin = 10; co.annualLeave = co.annualLeave || 21; co.idleMin = co.idleMin || 30; if (co.vatNo == null) co.vatNo = ""; if (co.crNo == null) co.crNo = ""; if (co.address == null) co.address = ""; }
     (C.catalog || []).forEach(p => { if (p.minStock === undefined) p.minStock = p.stock == null ? null : Math.round(p.stock * 0.25); });
   },
   save() { if (this.mode === "demo") { try { localStorage.setItem(LS, JSON.stringify(this.cache)); } catch (e) {} } },

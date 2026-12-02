@@ -201,7 +201,11 @@ const I = {
   wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
   down: '<path d="M12 4v12M6 10l6 6 6-6M4 20h16"/>',
   doc: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',
-  bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>'
+  bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check: '<path d="M5 12l5 5L20 7"/>',
+  fp: '<path d="M12 11v3a8 8 0 0 1-1.5 4.7M8.5 7.5A5 5 0 0 1 17 11v2.5M7 11a5 5 0 0 1 .4-2M5 15.5V11a7 7 0 0 1 12.6-4.2M19 14.5V11M9 21a11 11 0 0 0 1-5v-5a2 2 0 0 1 4 0v3.5M14.5 20.5c.3-1 .5-2 .5-3"/>',
+  team: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 11a3 3 0 1 0 0-6M17.5 20H21a4.5 4.5 0 0 0-4-4.5"/>'
 };
 const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
@@ -209,12 +213,12 @@ const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" f
 function navItems() {
   if (!me) return [];
   if (me.role === "customer") return [["dashboard", "الرئيسية", "home"], ["orders", "طلباتي", "list"], ["new", "طلب جديد", "plus"], ["projects", "مشاريعي", "pin"], ["invoices", "فواتيري", "wallet"]];
-  if (me.role === "driver") return [["driver", "حمولاتي", "wheel"]];
+  if (me.role === "driver") return [["driver", "حمولاتي", "wheel"], ["me", "خدماتي", "fp"]];
   const N = [["exec", "الواجهة التنفيذية", "chart", "exec.view"], ["dashboard", "لوحة التحكم", "home", "dashboard"], ["orders", "الطلبات", "list", "orders.view_all"], ["new", "طلب جديد", "plus", "orders.create"],
     ["dispatch", "الجدولة والتوزيع", "cal", "orders.schedule"], ["dispatch", "الجدولة والتوزيع", "cal", "store.prepare"], ["qc", "الجودة والمختبر", "flask", "qc.record"],
     ["finance", "المالية", "wallet", "invoices.manage"], ["finance", "المالية", "wallet", "orders.approve_credit"], ["customers", "العملاء والمشاريع", "users", "customers.manage"],
     ["catalog", "المنتجات والمخزون", "box", "catalog.manage"], ["fleet", "الأسطول والصيانة", "truck", "fleet.manage"], ["reports", "التقارير", "chart", "reports.view"],
-    ["users", "المستخدمين والصلاحيات", "shield", "users.manage"], ["audit", "سجل التدقيق", "doc", "audit.view"], ["settings", "الإعدادات", "gear", "settings.manage"], ["driver", "حمولاتي", "wheel", "tickets.drive"]];
+    ["users", "المستخدمين والصلاحيات", "shield", "users.manage"], ["hr", "الموارد البشرية", "team", "hr.manage"], ["me", "خدماتي", "fp", "hr.self"], ["audit", "سجل التدقيق", "doc", "audit.view"], ["settings", "الإعدادات", "gear", "settings.manage"], ["driver", "حمولاتي", "wheel", "tickets.drive"]];
   const seen = new Set();
   return N.filter(n => can(n[3]) && !seen.has(n[0]) && seen.add(n[0]));
 }
@@ -707,12 +711,13 @@ function reportsView() {
   const st = {}; O.forEach(o => st[o.status] = (st[o.status] || 0) + 1);
   const prodQty = {}; O.filter(o => o.type === "products" && ["delivered", "invoiced", "paid"].includes(o.status) && o.date >= from).forEach(o => o.items.forEach(i => prodQty[i.productId] = (prodQty[i.productId] || 0) + i.qty));
   const K = opsKpis(from);
-  const body = `<div class="filters">${sel("rd", [[7, "آخر 7 أيام"], [30, "آخر 30 يومًا"], [90, "آخر 90 يومًا"]], RD, 'data-act-change="rd"')}${can("backup.manage") || can("reports.view") ? `<span class="sp"></span><button class="btn ghost" data-act="csv" data-v="orders">${ic("down", 18)}الطلبات CSV</button><button class="btn ghost" data-act="csv" data-v="invoices">${ic("down", 18)}الفواتير CSV</button><button class="btn ghost" data-act="csv" data-v="tickets">${ic("down", 18)}الحمولات CSV</button>` : ""}</div>
+  const body = `<div class="filters">${sel("rd", [[7, "آخر 7 أيام"], [30, "آخر 30 يومًا"], [90, "آخر 90 يومًا"]], RD, 'data-act-change="rd"')}${can("backup.manage") || can("reports.view") ? `<span class="sp"></span><button class="btn ghost" data-act="csv" data-v="orders">${ic("down", 18)}الطلبات CSV</button><button class="btn ghost" data-act="csv" data-v="invoices">${ic("down", 18)}الفواتير CSV</button><button class="btn ghost" data-act="csv" data-v="tickets">${ic("down", 18)}الحمولات CSV</button><button class="btn pri" data-act="rep-pdf">${ic("print", 18)}تقرير PDF</button>` : ""}</div>
   <div class="kpis"><div class="kpi"><span>الوصول في الموعد (±15 د)</span><b>${K.onTime == null ? "—" : K.onTime + "٪"}</b><small class="mut">${K.measured} صبّة مقاسة</small></div><div class="kpi"><span>متوسط دورة الحمولة</span><b>${K.cycle == null ? "—" : K.cycle + " د"}</b><small class="mut">من التحميل حتى العودة</small></div><div class="kpi"><span>نسبة الإلغاء والرفض</span><b>${K.cancel}٪</b></div><div class="kpi"><span>مركبات تحتاج انتباه</span><b>${S.list("vehicles").filter(v => vehAlerts(v).length).length}</b></div></div>
   <div class="kpis"><div class="kpi"><span>خرسانة مسلّمة (م³)</span><b>${num(totVol, 1)}</b></div><div class="kpi"><span>المفوتر</span><b>${money(rev)}</b></div><div class="kpi"><span>المحصّل</span><b>${money(col)}</b></div><div class="kpi"><span>نسبة التحصيل</span><b>${rev ? Math.round(col / rev * 100) : 0}٪</b></div></div>
-  <section class="card"><h2>الخرسانة المسلّمة يوميًا (م³)</h2><div class="vbars">${vol.map((v, k) => `<div class="vb" title="${days[k]}: ${num(v, 1)} م³"><i style="height:${v / mx * 100}%"></i></div>`).join("")}</div><div class="vlab"><span>${fmtDate(days[0])}</span><span>${fmtDate(days[days.length - 1])}</span></div></section>
+  <div class="grid2"><section class="card"><h2>الخرسانة المسلّمة يوميًا (م³)</h2>${lineChart("lc-vol", days, [{ name: "م³", color: "#FD7B00", values: vol, fmt: v => num(v, 1) + " م³" }])}</section>
+  <section class="card"><h2>المفوتر والمحصّل يوميًا</h2>${lineChart("lc-rev", days, [{ name: "المفوتر", color: "#0071E3", values: days.map(d => I.filter(i => i.date === d).reduce((s, i) => s + i.total, 0)), fmt: money }, { name: "المحصّل", color: "#1F8F4E", values: days.map(d => S.list("payments").filter(p => p.date === d).reduce((s, p) => s + (+p.amount || 0), 0)), fmt: money }])}</section></div>
   <div class="grid2"><section class="card"><h2>أعلى العملاء (مفوتر)</h2>${top.length ? top.map(([id, v]) => `<div class="hb"><span>${esc(cust(id).name)}</span><div class="bar"><i style="width:${v / tmx * 100}%"></i></div><b>${money(v)}</b></div>`).join("") : `<p class="empty">لا توجد بيانات.</p>`}</section>
-  <section class="card"><h2>الطلبات حسب الحالة</h2>${Object.entries(st).map(([k, v]) => `<div class="hb"><span>${chip(k)}</span><div class="bar"><i style="width:${v / Math.max(...Object.values(st)) * 100}%;background:${BM.STATUS[k][1]}"></i></div><b>${v}</b></div>`).join("")}</section></div>
+  <section class="card"><h2>الطلبات حسب الحالة</h2><div class="dwrap">${donut("d-st", Object.entries(st).map(([k, v]) => ({ label: BM.STATUS[k][0], value: v, color: BM.STATUS[k][1] })), O.length, "طلب")}</div></section></div>
   <section class="card"><h2>المنتجات الأسمنتية المسلّمة</h2>${Object.keys(prodQty).length ? Object.entries(prodQty).map(([id, q]) => `<div class="hb"><span>${esc(prod(id).name)}</span><div class="bar"><i style="width:100%"></i></div><b>${num(q, 0)} ${esc(prod(id).unit)}</b></div>`).join("") : `<p class="empty">لا توجد تسليمات في الفترة.</p>`}</section>`;
   return shell("reports", "التقارير", body);
 }
@@ -729,7 +734,7 @@ function settingsView() {
 
 /* =================== تحسينات مراجعة الخبراء العشرة =================== */
 const dayDiff = (a, b) => Math.round((new Date(a + "T00:00") - new Date(b + "T00:00")) / 864e5);
-const TBL_AR = { orders: "الطلبات", tickets: "الحمولات", invoices: "الفواتير", payments: "الدفعات", customers: "العملاء", projects: "المشاريع", catalog: "المنتجات", vehicles: "الأسطول", users: "المستخدمين", settings: "الإعدادات", samples: "عينات الجودة", maintenance: "الصيانة", stocklog: "حركة المخزون", session: "الجلسة", backup: "النسخ الاحتياطي", consent: "موافقة الموقع" };
+const TBL_AR = { attendance: "الحضور", hrreq: "طلبات الموظفين", orders: "الطلبات", tickets: "الحمولات", invoices: "الفواتير", payments: "الدفعات", customers: "العملاء", projects: "المشاريع", catalog: "المنتجات", vehicles: "الأسطول", users: "المستخدمين", settings: "الإعدادات", samples: "عينات الجودة", maintenance: "الصيانة", stocklog: "حركة المخزون", session: "الجلسة", backup: "النسخ الاحتياطي", consent: "موافقة الموقع" };
 const ACT_AR = { create: "إضافة", update: "تعديل", delete: "حذف", login: "دخول", logout: "خروج", timeout: "خروج تلقائي", export: "تصدير", import: "استيراد", accept: "موافقة" };
 
 /* ---------- ١) سجل التدقيق (أمن المعلومات) ---------- */
@@ -971,6 +976,8 @@ function ganttHTML(dateStr) {
 /* ---------- تنبيهات لوحة التحكم (مجمّعة لكل دور) ---------- */
 function staffAlerts() {
   const A = [];
+  if (can("hr.manage")) { const n = S.list("hrreq").filter(r => r.status === "pending").length; if (n) A.push(["warn", n + " طلب موظف بانتظار الاعتماد", "#/hr"]); }
+  if (can("hr.self") && !isOff(BM.today()) && !attOf(me.id, BM.today()) && !leaveOn(me.id, BM.today()) && new Date().getHours() * 60 + new Date().getMinutes() > startMin()) A.push(["warn", "لم تسجّل حضورك اليوم", "#/me"]);
   if (can("exec.view") || can("orders.schedule")) delayedTickets().forEach(([t, d]) => A.push([d.level, veh(t.vehicleId).code + " — " + d.why + " (+" + d.min + " د)", can("exec.view") ? "#/exec" : "#/order/" + t.orderId]));
   if (can("fleet.manage")) S.list("vehicles").forEach(v => vehAlerts(v).forEach(a => A.push([a[1], v.code + " — " + a[0], "#/fleet"])));
   if (can("catalog.manage")) lowStock().forEach(p => A.push(["warn", "مخزون منخفض: " + p.name + " (" + num(p.stock, 0) + " " + p.unit + ")", "#/catalog"]));
@@ -1083,12 +1090,245 @@ function execRefresh() {
 }
 setInterval(execRefresh, 15000);
 
+/* =================== الرسوم التفاعلية والحركة =================== */
+const CH = {};
+function donut(id, parts, center, sub) {
+  const tot = parts.reduce((s, p) => s + p.value, 0) || 1, C = 2 * Math.PI * 42; let acc = 0;
+  CH[id] = { parts, center, sub, tot };
+  const segs = parts.filter(p => p.value > 0).map((p, k) => { const len = p.value / tot * C; const el = `<circle class="dseg" data-ch="${id}" data-i="${parts.indexOf(p)}" r="42" cx="60" cy="60" fill="none" stroke="${p.color}" stroke-width="16" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-acc}" style="--C:${C};animation-delay:${k * 90}ms"/>`; acc += len; return el; }).join("");
+  return `<div class="donut" id="${id}"><svg viewBox="0 0 120 120"><circle r="42" cx="60" cy="60" fill="none" stroke="#F0F0F3" stroke-width="16"/>${segs}</svg><div class="dctr"><b>${center}</b><span>${sub || ""}</span></div></div>
+  <ul class="dleg">${parts.map((p, i) => `<li data-ch="${id}" data-i="${i}"><i style="background:${p.color}"></i><span>${esc(p.label)}</span><b>${num(p.value, 0)}</b></li>`).join("")}</ul>`;
+}
+function lineChart(id, labels, series, opts) {
+  opts = opts || {}; const W = 640, H = 220, P = { l: 8, r: 8, t: 14, b: 26 }, n = labels.length;
+  const mx = Math.max(1, ...series.flatMap(s => s.values)) * 1.12, X = i => P.l + (n === 1 ? 0 : i / (n - 1)) * (W - P.l - P.r), Y = v => H - P.b - v / mx * (H - P.t - P.b);
+  CH[id] = { labels, series, opts, X: labels.map((_, i) => X(i) / W * 100) };
+  const grid = [0.25, 0.5, 0.75, 1].map(f => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(mx / 1.12 * f)}" y2="${Y(mx / 1.12 * f)}" class="lg-grid"/>`).join("");
+  const paths = series.map((s, k) => { const pts = s.values.map((v, i) => [X(i), Y(v)]); const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
+    return `${k === 0 ? `<path d="${d}L${X(n - 1)} ${H - P.b}L${X(0)} ${H - P.b}Z" fill="${s.color}" class="lc-area"/>` : ""}<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" pathLength="1" class="lc-line" style="animation-delay:${k * 200}ms"/>`; }).join("");
+  const tick = k => labels[k] ? fmtDate(labels[k]).replace(/\s?\d{4}$/, "") : "";
+  return `<div class="lc" data-lc="${id}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${paths}<line class="lc-x" x1="0" x2="0" y1="${P.t}" y2="${H - P.b}"/></svg>
+  <div class="lc-tip" hidden></div><div class="lc-ax"><span>${tick(0)}</span><span>${tick(Math.floor(n / 2))}</span><span>${tick(n - 1)}</span></div>
+  ${series.length > 1 ? `<div class="lc-leg">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>` : ""}</div>`;
+}
+addEventListener("mousemove", e => {
+  const box = e.target.closest && e.target.closest("[data-lc]"); document.querySelectorAll(".lc-tip").forEach(t => { if (!box || !box.contains(t)) t.hidden = true; });
+  if (!box) return; const c = CH[box.dataset.lc]; if (!c) return;
+  const r = box.querySelector("svg").getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * 100;
+  let bi = 0, bd = 1e9; c.X.forEach((x, i) => { const d = Math.abs(x - fx); if (d < bd) { bd = d; bi = i; } });
+  const tip = box.querySelector(".lc-tip"), ln = box.querySelector(".lc-x"), vx = c.X[bi] / 100 * 640;
+  ln.setAttribute("x1", vx); ln.setAttribute("x2", vx); ln.style.opacity = 1;
+  tip.hidden = false; tip.innerHTML = `<b>${fmtDate(c.labels[bi])}</b>${c.series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}: <b>${s.fmt ? s.fmt(s.values[bi]) : num(s.values[bi], 1)}</b></span>`).join("")}`;
+  tip.style.left = Math.min(Math.max(c.X[bi], 12), 80) + "%";
+}, { passive: true });
+addEventListener("mouseover", e => {
+  const el = e.target.closest && e.target.closest("[data-ch]"); if (!el) return; const c = CH[el.dataset.ch], box = document.getElementById(el.dataset.ch); if (!c || !box) return;
+  const p = c.parts[+el.dataset.i]; box.querySelector(".dctr b").textContent = num(p.value, 0); box.querySelector(".dctr span").textContent = p.label + " · " + Math.round(p.value / c.tot * 100) + "٪";
+  box.querySelectorAll(".dseg").forEach(s => s.classList.toggle("dim", s.dataset.i !== el.dataset.i));
+});
+addEventListener("mouseout", e => {
+  const el = e.target.closest && e.target.closest("[data-ch]"); if (!el) return; const c = CH[el.dataset.ch], box = document.getElementById(el.dataset.ch); if (!c || !box) return;
+  box.querySelector(".dctr b").textContent = c.center; box.querySelector(".dctr span").textContent = c.sub || ""; box.querySelectorAll(".dseg").forEach(s => s.classList.remove("dim"));
+});
+/* عدّاد الأرقام */
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function countUp(root) {
+  if (RM) return;
+  (root || document).querySelectorAll(".kpi b, .xk b, .hst b, [data-count]").forEach(b => {
+    const tn = [...b.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent)); if (!tn) return;
+    const m = tn.textContent.match(/[\d,]+(\.\d+)?/); if (!m) return;
+    const target = parseFloat(m[0].replace(/,/g, "")); if (!isFinite(target) || target === 0) return;
+    const dec = (m[1] || "").length - (m[1] ? 1 : 0), pre = tn.textContent.slice(0, m.index), post = tn.textContent.slice(m.index + m[0].length), t0 = performance.now(), D = 800;
+    const fmt = v => v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const step = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); tn.textContent = pre + fmt(target * e) + post; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+
+/* =================== الموارد البشرية =================== */
+const RT = { leave: ["إجازة", "cal", "سنوية، مرضية، اضطرارية وغيرها"], permission: ["استئذان", "clock", "خروج مؤقت خلال الدوام"], correction: ["تعديل حضور", "fp", "نسيت البصمة أو خطأ في الوقت"], salary_cert: ["تعريف بالراتب", "doc", "للبنك أو جهة حكومية"], experience: ["شهادة خبرة", "doc", "خطاب رسمي بمدة الخدمة"], advance: ["سلفة", "wallet", "تُخصم على أقساط"], other: ["طلب آخر", "list", "أي طلب إداري"] };
+const LT = { annual: "سنوية", sick: "مرضية", emergency: "اضطرارية", unpaid: "بدون راتب", marriage: "زواج", bereavement: "وفاة", newborn: "مولود" };
+const RS = { pending: ["قيد المراجعة", "#B85400"], approved: ["معتمد", "#1F8F4E"], rejected: ["مرفوض", "#D70015"], cancelled: ["ملغي", "#8E8E93"] };
+const DS = { present: ["حاضر", "#1F8F4E"], late: ["متأخر", "#B85400"], absent: ["غائب", "#D70015"], leave: ["إجازة", "#0071E3"], off: ["عطلة", "#C7C7CC"], pending: ["لم يسجل بعد", "#8E8E93"], future: ["", "#F2F2F5"] };
+const rchip = s => `<span class="chip" style="--c:${RS[s][1]}">${RS[s][0]}</span>`;
+const dchip = s => `<span class="chip" style="--c:${DS[s][1]}">${DS[s][0]}</span>`;
+const staffUsers = () => S.list("users").filter(u => u.active && u.role !== "customer");
+const isOff = d => (co().weekend || [5]).includes(new Date(d + "T12:00").getDay());
+const workdays = (a, b) => { let n = 0; for (let d = a; d <= b; d = addDay(d, 1)) if (!isOff(d)) n++; return n; };
+function addDay(d, k) { const x = new Date(d + "T12:00"); x.setDate(x.getDate() + k); return x.toISOString().slice(0, 10); }
+const attOf = (uid, d) => S.list("attendance").find(a => a.userId === uid && a.date === d);
+const startMin = () => tmin(co().workStart || "07:00") + +(co().graceMin ?? 10);
+const minOfIso = iso => { const x = new Date(iso); return x.getHours() * 60 + x.getMinutes(); };
+const leaveOn = (uid, d) => S.list("hrreq").find(r => r.userId === uid && r.type === "leave" && r.status === "approved" && r.from <= d && r.to >= d);
+function dayStatus(uid, d) {
+  const td = BM.today(); if (d > td) return leaveOn(uid, d) ? "leave" : "future";
+  if (leaveOn(uid, d)) return "leave";
+  const a = attOf(uid, d);
+  if (a) return minOfIso(a.in) > startMin() ? "late" : "present";
+  if (isOff(d)) return "off";
+  if (d === td) { const nm = new Date().getHours() * 60 + new Date().getMinutes(); return nm > startMin() ? "absent" : "pending"; }
+  return "absent";
+}
+const lateMin = a => a ? Math.max(0, minOfIso(a.in) - tmin(co().workStart || "07:00")) : 0;
+const workMin = a => { if (!a || !a.in) return 0; let end = a.out ? new Date(a.out) : new Date(a.in);
+  if (!a.out && a.date === BM.today()) { const we = new Date(); we.setHours(0, tmin(co().workEnd || "16:00") + 60, 0, 0); end = new Date(Math.min(Date.now(), Math.max(we.getTime(), new Date(a.in).getTime()))); }
+  return Math.max(0, (end - new Date(a.in)) / 60000); };
+const noOut = a => a && !a.out && a.date === BM.today() && new Date().getHours() * 60 + new Date().getMinutes() > tmin(co().workEnd || "16:00") + 60;
+const hmDur = m => Math.floor(m / 60) + ":" + pad2(Math.round(m % 60));
+function entitlement(u) { const y = u.joinDate ? (Date.now() - new Date(u.joinDate)) / 3.156e10 : 0; return y >= 5 ? 30 : +(co().annualLeave || 21); }
+function leaveUsed(uid, sub) { const yr = BM.today().slice(0, 4); return S.list("hrreq").filter(r => r.userId === uid && r.type === "leave" && (sub ? r.sub === sub : r.sub === "annual") && r.status === "approved" && r.from.startsWith(yr)).reduce((s, r) => s + (+r.days || 0), 0); }
+const leaveBal = u => entitlement(u) - leaveUsed(u.id);
+function monthStats(uid, ym) {
+  const td = BM.today(), first = ym + "-01", st = { work: 0, present: 0, late: 0, lateMin: 0, absent: 0, leave: 0, min: 0 };
+  for (let d = first; d.startsWith(ym) && d <= td; d = addDay(d, 1)) { const s = dayStatus(uid, d); if (s === "off" || s === "pending") continue; st.work++; if (s === "present" || s === "late") { st.present++; const a = attOf(uid, d); st.min += workMin(a); if (s === "late") { st.late++; st.lateMin += lateMin(a); } } else if (s === "absent") st.absent++; else if (s === "leave") st.leave++; }
+  return st;
+}
+function reqDetail(r) {
+  if (r.type === "leave") return `${LT[r.sub] || ""} · ${fmtDate(r.from)} ← ${fmtDate(r.to)} · ${r.days} يوم عمل`;
+  if (r.type === "permission") return `${fmtDate(r.date)} · من ${r.fromT} إلى ${r.toT}`;
+  if (r.type === "correction") return `${fmtDate(r.date)} · دخول ${r.inT || "—"} · خروج ${r.outT || "—"}`;
+  if (r.type === "salary_cert" || r.type === "experience") return `إلى: ${r.to || "لمن يهمه الأمر"}${r.lang === "en" ? " · بالإنجليزية" : ""}`;
+  if (r.type === "advance") return `${money(r.amount)} على ${r.months} أشهر`;
+  return r.subject || "";
+}
+
+/* تسجيل الحضور والانصراف */
+function getLoc() { return new Promise(res => { if (!navigator.geolocation) return res(null); const to = setTimeout(() => res(null), 6000); navigator.geolocation.getCurrentPosition(p => { clearTimeout(to); res({ lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5), acc: Math.round(p.coords.accuracy) }); }, () => { clearTimeout(to); res(null); }, { enableHighAccuracy: true, timeout: 5500, maximumAge: 60000 }); }); }
+async function punch() {
+  const td = BM.today(), a = attOf(me.id, td), btn = document.querySelector('[data-act="hr-punch"]'); if (btn) { btn.disabled = true; btn.classList.add("busy"); }
+  const loc = await getLoc();
+  if (!a) { const rec = { id: "at_" + me.id + "_" + td, userId: me.id, date: td, in: BM.now(), inLoc: loc }; await S.put("attendance", rec); const lm = lateMin(rec); toast(minOfIso(rec.in) > startMin() ? `تم تسجيل الحضور — متأخر ${lm} دقيقة` : "تم تسجيل الحضور، يومك سعيد"); }
+  else if (!a.out) { a.out = BM.now(); a.outLoc = loc; await S.put("attendance", a); toast("تم تسجيل الانصراف — مدة العمل " + hmDur(workMin(a))); }
+  keepScroll = true; render();
+}
+setInterval(() => {
+  const c = document.getElementById("hrclock"); if (!c) return; const now = new Date(); c.textContent = hm(now) + ":" + pad2(now.getSeconds());
+  const a = me && attOf(me.id, BM.today()), ring = document.getElementById("hrring"), wt = document.getElementById("hrwork");
+  if (a && ring) { const m = workMin(a), goal = (tmin(co().workEnd || "16:00") - tmin(co().workStart || "07:00")) || 540; ring.style.strokeDashoffset = 1 - Math.min(1, m / goal); if (wt) wt.textContent = hmDur(m); }
+}, 1000);
+
+/* شاشة خدماتي */
+function calHeat(uid, ym) {
+  const first = new Date(ym + "-01T12:00"), lead = first.getDay(), days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const cells = [...Array(lead)].map(() => `<i class="hc e"></i>`).concat([...Array(days)].map((_, k) => { const d = ym + "-" + pad2(k + 1), s = dayStatus(uid, d), a = attOf(uid, d);
+    return `<i class="hc s-${s} ${d === BM.today() ? "td" : ""}" style="--d:${k * 14}ms" title="${fmtDate(d)} · ${DS[s][0] || "—"}${a ? " · دخول " + hm(new Date(a.in)) + (a.out ? " · خروج " + hm(new Date(a.out)) : "") : ""}">${k + 1}</i>`; }));
+  return `<div class="heat"><div class="hw">${["أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت"].map(x => `<b>${x}</b>`).join("")}</div><div class="hg">${cells.join("")}</div><div class="hl">${["present", "late", "absent", "leave", "off"].map(s => `<span><i class="hc s-${s}"></i>${DS[s][0]}</span>`).join("")}</div></div>`;
+}
+function meView() {
+  const td = BM.today(), ym = td.slice(0, 7), a = attOf(me.id, td), st = monthStats(me.id, ym), ent = entitlement(me), used = leaveUsed(me.id), lv = leaveOn(me.id, td);
+  const R = S.list("hrreq").filter(r => r.userId === me.id).sort((x, y) => y.at.localeCompare(x.at));
+  const goal = (tmin(co().workEnd || "16:00") - tmin(co().workStart || "07:00")) || 540, prog = a ? Math.min(1, workMin(a) / goal) : 0;
+  const state = lv ? "leave" : !a ? "in" : !a.out ? "out" : "done";
+  const btn = state === "in" ? `<button class="punch in" data-act="hr-punch">${ic("fp", 26)}<span>تسجيل الحضور</span></button>` : state === "out" ? `<button class="punch out" data-act="hr-punch">${ic("fp", 26)}<span>تسجيل الانصراف</span></button>` : state === "leave" ? `<div class="punch dn">أنت في إجازة اليوم 🌴</div>` : `<div class="punch dn">${ic("check", 22)} اكتمل يومك</div>`;
+  const body = `<div class="hrhero">
+    <section class="card clockc"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rb"/><circle id="hrring" cx="60" cy="60" r="52" class="rf" pathLength="1" style="stroke-dashoffset:${1 - prog}"/></svg><div class="rc"><b id="hrclock">${hm(new Date())}</b><span>${fmtDate(td)}</span><small>${isOff(td) ? "يوم عطلة" : "الدوام " + esc(co().workStart || "07:00") + " – " + esc(co().workEnd || "16:00")}</small></div></div>
+      ${btn}<div class="pin"><span>دخول <b>${a ? hm(new Date(a.in)) : "—"}</b>${a && minOfIso(a.in) > startMin() ? `<em>+${lateMin(a)} د</em>` : ""}</span><span>خروج <b>${a && a.out ? hm(new Date(a.out)) : "—"}</b></span><span>المدة <b id="hrwork">${a ? hmDur(workMin(a)) : "0:00"}</b></span></div>
+      <p class="mut sm">يُسجَّل موقعك لحظة البصمة فقط إن سمحت بذلك، للتحقق من الحضور في موقع العمل.</p></section>
+    <div class="hst4"><div class="hst"><span>أيام الحضور هذا الشهر</span><b>${st.present}</b><small>من ${st.work} يوم عمل</small></div><div class="hst ${st.late ? "w" : ""}"><span>مرات التأخير</span><b>${st.late}</b><small>${st.lateMin} دقيقة إجمالًا</small></div><div class="hst"><span>ساعات العمل</span><b>${(st.min / 60).toFixed(1)}</b><small>هذا الشهر</small></div><div class="hst"><span>رصيد الإجازة السنوية</span><b>${ent - used}</b><small>يوم · استخدمت ${used} من ${ent}</small><span class="xbar"><em style="width:${Math.min(100, used / ent * 100)}%"></em></span></div></div>
+  </div>
+  <section class="card"><h2>خدماتي</h2><div class="svc">${Object.entries(RT).map(([k, v], i) => `<button class="sv" data-act="hr-req" data-v="${k}" style="--d:${i * 50}ms"><span>${ic(v[1], 24)}</span><b>${v[0]}</b><small>${v[2]}</small></button>`).join("")}</div></section>
+  <div class="grid2"><section class="card"><h2>طلباتي</h2>${R.length ? `<ul class="rows">${R.map(r => `<li><span><b>${esc(RT[r.type][0])} <small class="mono">${esc(r.no)}</small></b><small>${esc(reqDetail(r))}</small>${r.status !== "pending" && r.history.length > 1 && r.history[r.history.length - 1].note ? `<small>ملاحظة: ${esc(r.history[r.history.length - 1].note)}</small>` : ""}</span><span class="acts">${rchip(r.status)}${r.status === "pending" ? `<button class="btn ghost sm" data-act="hr-cancel" data-id="${r.id}">إلغاء</button>` : ""}${r.status === "approved" && (r.type === "salary_cert" || r.type === "experience") ? `<button class="btn ghost sm" data-act="hr-letter" data-id="${r.id}">${ic("print", 15)}الخطاب</button>` : ""}</span></li>`).join("")}</ul>` : `<p class="empty">لا توجد طلبات بعد.</p>`}</section>
+  <section class="card"><h2>تقويم حضوري — ${new Date(td + "T12:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long", year: "numeric" })}</h2>${calHeat(me.id, ym)}</section></div>`;
+  return shell("me", "خدماتي", body);
+}
+function reqModal(type) {
+  const u = me, T = RT[type]; let html = "";
+  if (type === "leave") html = `<div class="g2">${field("نوع الإجازة", sel("sub", Object.entries(LT), "annual"))}${field("الرصيد المتاح (سنوية)", `<input disabled value="${leaveBal(u)} يوم">`)}${field("من", inp("from", BM.today(1), "date", "required"))}${field("إلى", inp("to", BM.today(1), "date", "required"))}</div>${field("السبب", inp("reason", ""))}`;
+  if (type === "permission") html = `<div class="g2">${field("التاريخ", inp("date", BM.today(), "date"))}<span></span>${field("من الساعة", inp("fromT", "12:00", "time"))}${field("إلى الساعة", inp("toT", "14:00", "time"))}</div>${field("السبب", inp("reason", "", "text", "required"))}`;
+  if (type === "correction") html = `<div class="g2">${field("التاريخ", inp("date", BM.today(-1), "date"))}<span></span>${field("وقت الدخول الصحيح", inp("inT", co().workStart || "07:00", "time"))}${field("وقت الخروج الصحيح", inp("outT", co().workEnd || "16:00", "time"))}</div>${field("السبب", inp("reason", "", "text", "required"))}`;
+  if (type === "salary_cert" || type === "experience") html = `${field("موجّه إلى", inp("to", "لمن يهمه الأمر"))}${field("اللغة", sel("lang", [["ar", "العربية"], ["en", "الإنجليزية"]], "ar"))}${field("الغرض (اختياري)", inp("reason", ""))}`;
+  if (type === "advance") html = `<div class="g2">${field("المبلغ (ر.س)", inp("amount", "", "number", 'min="100" required'))}${field("عدد الأقساط (أشهر)", sel("months", [1, 2, 3, 4, 6].map(x => [x, x + " أشهر"]), 3))}</div>${field("السبب", inp("reason", "", "text", "required"))}`;
+  if (type === "other") html = `${field("عنوان الطلب", inp("subject", "", "text", "required"))}${field("التفاصيل", `<textarea name="reason" rows="3"></textarea>`)}`;
+  modal("طلب " + T[0], html, async d => {
+    const r = Object.assign({ id: BM.uid("hr"), no: nextNo("hrreq", "HR", 1000), userId: u.id, type, status: "pending", at: BM.now(), history: [{ status: "pending", by: u.id, at: BM.now(), note: "" }] }, d);
+    if (type === "leave") { if (!d.from || !d.to || d.to < d.from) throw new Error("تحقق من تاريخ البداية والنهاية"); r.days = workdays(d.from, d.to); if (!r.days) throw new Error("الفترة لا تحتوي أيام عمل"); if (d.sub === "annual" && r.days > leaveBal(u)) throw new Error(`الرصيد لا يكفي: المتاح ${leaveBal(u)} يوم والمطلوب ${r.days}`);
+      if (S.list("hrreq").some(x => x.userId === u.id && x.type === "leave" && ["pending", "approved"].includes(x.status) && !(x.to < d.from || x.from > d.to))) throw new Error("يوجد طلب إجازة آخر في نفس الفترة"); }
+    if (type === "permission" && tmin(d.toT) <= tmin(d.fromT)) throw new Error("وقت النهاية قبل البداية");
+    if (type === "advance") { r.amount = +d.amount; r.months = +d.months; if (!(r.amount > 0)) throw new Error("أدخل مبلغًا صحيحًا"); }
+    await S.put("hrreq", r); toast("تم إرسال الطلب " + r.no + " للموارد البشرية");
+  }, "إرسال الطلب");
+}
+async function decideReq(id, status) {
+  const r = S.get("hrreq", id);
+  modal((status === "approved" ? "اعتماد " : "رفض ") + RT[r.type][0] + " — " + r.no, `<p><b>${esc(user(r.userId).name)}</b> · ${esc(reqDetail(r))}</p>${r.reason ? `<p class="mut">السبب: ${esc(r.reason)}</p>` : ""}${r.type === "leave" && r.sub === "annual" ? `<p class="mut">الرصيد الحالي: ${leaveBal(user(r.userId))} يوم</p>` : ""}${field("ملاحظة" + (status === "rejected" ? " (مطلوبة)" : " (اختياري)"), inp("note", ""))}`, async d => {
+    if (status === "rejected" && !d.note.trim()) throw new Error("اكتب سبب الرفض");
+    r.status = status; r.history.push({ status, by: me.id, at: BM.now(), note: d.note }); await S.put("hrreq", r);
+    if (status === "approved" && r.type === "correction") { const at = attOf(r.userId, r.date) || { id: "at_" + r.userId + "_" + r.date, userId: r.userId, date: r.date };
+      const iso = t => { const x = new Date(r.date + "T00:00"); x.setMinutes(tmin(t)); return x.toISOString(); }; if (r.inT) at.in = iso(r.inT); if (r.outT) at.out = iso(r.outT); at.corrected = r.no; await S.put("attendance", at); }
+    toast(status === "approved" ? "تم الاعتماد" : "تم الرفض");
+  }, status === "approved" ? "اعتماد" : "رفض");
+}
+function printLetter(id) {
+  const r = S.get("hrreq", id), u = user(r.userId), k = co(), en = r.lang === "en";
+  const body = r.type === "salary_cert"
+    ? (en ? `<p>To: ${esc(r.to || "Whom It May Concern")}</p><p>This is to certify that <b>${esc(u.name)}</b> (Employee No. ${esc(u.empNo || "—")}) has been employed by ${esc(k.name)} as <b>${esc(u.title || "")}</b> in the ${esc(u.dept || "")} department since ${esc(u.joinDate || "—")}${u.salary ? `, with a total monthly salary of <b>SAR ${num(u.salary)}</b>` : ""}.</p><p>This certificate has been issued upon the employee's request without any liability on the company.</p>`
+      : `<p>إلى: ${esc(r.to || "لمن يهمه الأمر")}</p><p>تشهد ${esc(k.name)} بأن السيد/ة <b>${esc(u.name)}</b> (الرقم الوظيفي ${esc(u.empNo || "—")}) يعمل لدينا بوظيفة <b>${esc(u.title || "")}</b> في إدارة ${esc(u.dept || "")} منذ ${fmtDate(u.joinDate)}${u.salary ? `، ويتقاضى راتبًا شهريًا إجماليًا قدره <b>${money(u.salary)}</b>` : ""}.</p><p>وقد أُعطي هذا التعريف بناءً على طلبه دون أدنى مسؤولية على الشركة.</p>`)
+    : (en ? `<p>To: ${esc(r.to || "Whom It May Concern")}</p><p>This is to certify that <b>${esc(u.name)}</b> has worked with ${esc(k.name)} as <b>${esc(u.title || "")}</b> since ${esc(u.joinDate || "—")}. During this period, the employee has shown commitment and professional conduct.</p><p>This letter has been issued upon the employee's request.</p>`
+      : `<p>إلى: ${esc(r.to || "لمن يهمه الأمر")}</p><p>تشهد ${esc(k.name)} بأن السيد/ة <b>${esc(u.name)}</b> يعمل لدينا بوظيفة <b>${esc(u.title || "")}</b> منذ ${fmtDate(u.joinDate)} حتى تاريخه، وقد أبدى خلال عمله التزامًا وحسن سلوك.</p><p>وقد أُعطيت هذه الشهادة بناءً على طلبه دون أدنى مسؤولية على الشركة.</p>`);
+  printDoc(docHead(r.type === "salary_cert" ? (en ? "Salary Certificate" : "تعريف بالراتب") : (en ? "Experience Certificate" : "شهادة خبرة"), r.no) + `<div class="letter" dir="${en ? "ltr" : "rtl"}"><p class="mut">${fmtDate(BM.today())}</p>${body}<div class="sigs"><div>${en ? "Human Resources" : "الموارد البشرية"}</div><div>${en ? "Stamp" : "الختم"}</div></div></div>`);
+}
+
+/* شاشة الموارد البشرية */
+let HT = "today", HRF = "pending", HM = null;
+function hrView() {
+  const td = BM.today(), U = staffUsers(), pend = S.list("hrreq").filter(r => r.status === "pending");
+  const tabs = [["today", "حضور اليوم"], ["req", `الطلبات${pend.length ? ` <em class="cnt">${pend.length}</em>` : ""}`], ["emp", "الموظفون"], ["rep", "تقرير الحضور"]];
+  let inner = "";
+  if (HT === "today") {
+    const S0 = {}; U.forEach(u => { const s = dayStatus(u.id, td); S0[s] = (S0[s] || 0) + 1; });
+    const parts = ["present", "late", "absent", "leave", "pending"].map(s => ({ label: DS[s][0], value: S0[s] || 0, color: DS[s][1] }));
+    inner = `<div class="kpis"><div class="kpi"><span>حاضرون</span><b>${(S0.present || 0) + (S0.late || 0)}</b><small class="mut">من ${U.length} موظف</small></div><div class="kpi"><span>متأخرون</span><b style="color:#B85400">${S0.late || 0}</b></div><div class="kpi"><span>غائبون</span><b style="color:#D70015">${S0.absent || 0}</b></div><div class="kpi"><span>في إجازة</span><b style="color:#0071E3">${S0.leave || 0}</b></div></div>
+    <div class="grid2 r12"><section class="card"><h2>توزيع حضور اليوم</h2><div class="dwrap">${donut("d-att", parts, (S0.present || 0) + (S0.late || 0), "حاضر")}</div></section>
+    <section class="card flush"><h2 class="pad">سجل اليوم — ${fmtDate(td)}</h2><div class="scroll"><table class="tbl"><thead><tr><th>الموظف</th><th>الدخول</th><th>الخروج</th><th>المدة</th><th>الحالة</th></tr></thead><tbody>${U.map(u => { const a = attOf(u.id, td), s = dayStatus(u.id, td); return `<tr><td><b>${esc(u.name)}</b><small>${esc(u.title || BM.ROLES[u.role])} · ${esc(u.dept || "")}</small></td><td class="nw">${a ? hm(new Date(a.in)) : "—"}${a && a.inLoc ? ` <a class="mut" target="_blank" rel="noopener" href="https://maps.google.com/?q=${a.inLoc.lat},${a.inLoc.lng}" title="موقع البصمة">${ic("pin", 14)}</a>` : ""}${s === "late" ? `<small class="warnc">+${lateMin(a)} د</small>` : ""}</td><td class="nw">${a && a.out ? hm(new Date(a.out)) : noOut(a) ? `<small class="warnc">لم يسجل خروج</small>` : "—"}</td><td class="nw">${a ? hmDur(workMin(a)) : "—"}</td><td>${dchip(s)}</td></tr>`; }).join("")}</tbody></table></div></section></div>`;
+  }
+  if (HT === "req") {
+    let L = S.list("hrreq").slice().sort((x, y) => (x.status === "pending" ? 0 : 1) - (y.status === "pending" ? 0 : 1) || y.at.localeCompare(x.at)); if (HRF !== "all") L = L.filter(r => r.status === HRF);
+    inner = `<div class="filters">${sel("hrf", [["pending", "قيد المراجعة"], ["approved", "المعتمدة"], ["rejected", "المرفوضة"], ["all", "الكل"]], HRF, 'data-act-change="hrf"')}</div>
+    <div class="card flush"><div class="scroll"><table class="tbl"><thead><tr><th>الطلب</th><th>الموظف</th><th>التفاصيل</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(r => `<tr><td class="nw"><b>${esc(RT[r.type][0])}</b><small class="mono">${esc(r.no)}</small></td><td><b>${esc(user(r.userId).name)}</b><small>${esc(user(r.userId).dept || "")}</small></td><td>${esc(reqDetail(r))}${r.reason ? `<small>${esc(r.reason)}</small>` : ""}</td><td class="nw">${fmtDate(r.at.slice(0, 10))}</td><td>${rchip(r.status)}</td><td class="nw">${r.status === "pending" ? `<button class="btn pri sm" data-act="hr-ok" data-id="${r.id}">اعتماد</button> <button class="btn ghost sm" data-act="hr-no" data-id="${r.id}">رفض</button>` : r.status === "approved" && (r.type === "salary_cert" || r.type === "experience") ? `<button class="btn ghost sm" data-act="hr-letter" data-id="${r.id}">${ic("print", 15)}الخطاب</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">لا توجد طلبات.</td></tr>`}</tbody></table></div></div>`;
+  }
+  if (HT === "emp") inner = `<div class="card flush"><div class="scroll"><table class="tbl"><thead><tr><th>الرقم</th><th>الموظف</th><th>الإدارة</th><th>تاريخ الالتحاق</th><th class="n">الاستحقاق</th><th class="n">المستخدم</th><th class="n">الرصيد</th><th></th></tr></thead><tbody>${U.map(u => { const e = entitlement(u), us = leaveUsed(u.id); return `<tr><td class="mono">${esc(u.empNo || "—")}</td><td><b>${esc(u.name)}</b><small>${esc(u.title || BM.ROLES[u.role])}</small></td><td>${esc(u.dept || "—")}</td><td class="nw">${fmtDate(u.joinDate)}</td><td class="n">${e}</td><td class="n">${us}</td><td class="n"><b>${e - us}</b></td><td><button class="btn ghost sm" data-act="hr-emp" data-id="${u.id}">تعديل</button></td></tr>`; }).join("")}</tbody></table></div></div><p class="mut sm">الاستحقاق السنوي 21 يومًا، و30 يومًا لمن أكمل 5 سنوات، وفق نظام العمل.</p>`;
+  if (HT === "rep") {
+    const ym = HM || td.slice(0, 7), months = [0, 1, 2].map(k => { const x = new Date(td + "T12:00"); x.setDate(1); x.setMonth(x.getMonth() - k); return x.toISOString().slice(0, 7); });
+    const rows = U.map(u => [u, monthStats(u.id, ym)]);
+    inner = `<div class="filters">${sel("hm", months.map(m => [m, new Date(m + "-15").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long", year: "numeric" })]), ym, 'data-act-change="hm"')}<span class="sp"></span><button class="btn ghost" data-act="hr-csv">${ic("down", 18)}Excel (CSV)</button><button class="btn pri" data-act="hr-pdf">${ic("print", 18)}تقرير PDF</button></div>
+    <div class="card flush"><div class="scroll"><table class="tbl"><thead><tr><th>الموظف</th><th class="n">أيام العمل</th><th class="n">حضور</th><th class="n">تأخير</th><th class="n">دقائق التأخير</th><th class="n">غياب</th><th class="n">إجازة</th><th class="n">الساعات</th><th>الالتزام</th></tr></thead><tbody>${rows.map(([u, s]) => { const pc = s.work ? Math.round((s.present - s.late) / s.work * 100) : 0; return `<tr><td><b>${esc(u.name)}</b><small>${esc(u.dept || "")}</small></td><td class="n">${s.work}</td><td class="n">${s.present}</td><td class="n ${s.late ? "warnc" : ""}">${s.late}</td><td class="n">${s.lateMin}</td><td class="n ${s.absent ? "bad" : ""}">${s.absent}</td><td class="n">${s.leave}</td><td class="n">${(s.min / 60).toFixed(1)}</td><td style="min-width:120px"><div class="prog sm"><span>${pc}٪</span><div class="bar"><i style="width:${pc}%;background:${pc >= 90 ? "#1F8F4E" : pc >= 75 ? "#B85400" : "#D70015"}"></i></div></div></td></tr>`; }).join("")}</tbody></table></div></div>`;
+  }
+  const body = `<div class="tabs">${tabs.map(t => `<button class="${HT === t[0] ? "on" : ""}" data-act="ht" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>${inner}`;
+  return shell("hr", "الموارد البشرية", body);
+}
+function hrEmpModal(id) {
+  const u = S.get("users", id);
+  modal("بيانات الموظف — " + u.name, `<div class="g2">${field("الرقم الوظيفي", inp("empNo", u.empNo || ""))}${field("المسمى الوظيفي", inp("title", u.title || ""))}${field("الإدارة", inp("dept", u.dept || ""))}${field("تاريخ الالتحاق", inp("joinDate", u.joinDate || "", "date"))}${field("الراتب الإجمالي (للتعريف — اختياري)", inp("salary", u.salary || "", "number"))}${field("الجوال", inp("phone", u.phone || "", "tel"))}</div>`, async d => {
+    Object.assign(u, d, { salary: d.salary ? +d.salary : null }); await S.put("users", u); toast("تم الحفظ");
+  });
+}
+function hrRows(ym) { return staffUsers().map(u => [u, monthStats(u.id, ym)]); }
+function hrCSV() { const ym = HM || BM.today().slice(0, 7);
+  download("betomix-attendance-" + ym + ".csv", toCSV([["الرقم", "الموظف", "الإدارة", "أيام العمل", "حضور", "تأخير", "دقائق التأخير", "غياب", "إجازة", "الساعات"], ...hrRows(ym).map(([u, s]) => [u.empNo || "", u.name, u.dept || "", s.work, s.present, s.late, s.lateMin, s.absent, s.leave, (s.min / 60).toFixed(1)])]), "text/csv;charset=utf-8");
+  logAudit("export", "backup", { id: "attendance", name: "تقرير الحضور " + ym }); }
+function hrPDF() { const ym = HM || BM.today().slice(0, 7), R = hrRows(ym), T = R.reduce((a, [, s]) => ({ p: a.p + s.present, l: a.l + s.late, ab: a.ab + s.absent, lv: a.lv + s.leave }), { p: 0, l: 0, ab: 0, lv: 0 });
+  printDoc(docHead("تقرير الحضور والانصراف", ym) + `<div class="kp4"><div><span>أيام حضور</span><b>${T.p}</b></div><div><span>حالات تأخير</span><b>${T.l}</b></div><div><span>غياب</span><b>${T.ab}</b></div><div><span>أيام إجازة</span><b>${T.lv}</b></div></div>
+  <table class="tbl sm"><thead><tr><th>الموظف</th><th>الإدارة</th><th class="n">عمل</th><th class="n">حضور</th><th class="n">تأخير</th><th class="n">د. تأخير</th><th class="n">غياب</th><th class="n">إجازة</th><th class="n">ساعات</th></tr></thead><tbody>${R.map(([u, s]) => `<tr><td>${esc(u.name)}</td><td>${esc(u.dept || "")}</td><td class="n">${s.work}</td><td class="n">${s.present}</td><td class="n">${s.late}</td><td class="n">${s.lateMin}</td><td class="n">${s.absent}</td><td class="n">${s.leave}</td><td class="n">${(s.min / 60).toFixed(1)}</td></tr>`).join("")}</tbody></table><div class="sigs"><div>الموارد البشرية</div><div>الإدارة</div></div>`); }
+
+/* تقرير الإدارة PDF */
+function printReport() {
+  const from = BM.today(-RD + 1), I = S.list("invoices").filter(i => i.date >= from), K = opsKpis(from);
+  const T = S.list("tickets").filter(t => (t.status === "done" || t.status === "returned") && ((S.get("orders", t.orderId) || {}).date || "") >= from), vol = T.reduce((s, t) => s + (+t.qty || 0), 0);
+  const rev = I.reduce((s, i) => s + i.total, 0), col = I.reduce((s, i) => s + (i.paid || 0), 0), byC = {}; I.forEach(i => byC[i.customerId] = (byC[i.customerId] || 0) + i.total);
+  const st = {}; S.list("orders").filter(o => o.date >= from).forEach(o => st[o.status] = (st[o.status] || 0) + 1);
+  printDoc(docHead("تقرير الأداء", "آخر " + RD + " يومًا") + `<p class="mut sm">الفترة: ${fmtDate(from)} — ${fmtDate(BM.today())}</p>
+  <div class="kp4"><div><span>خرسانة مسلّمة</span><b>${num(vol, 1)} م³</b></div><div><span>المفوتر</span><b>${money(rev)}</b></div><div><span>المحصّل</span><b>${money(col)}</b></div><div><span>نسبة التحصيل</span><b>${rev ? Math.round(col / rev * 100) : 0}٪</b></div></div>
+  <div class="kp4"><div><span>الوصول في الموعد</span><b>${K.onTime == null ? "—" : K.onTime + "٪"}</b></div><div><span>متوسط دورة الحمولة</span><b>${K.cycle == null ? "—" : K.cycle + " د"}</b></div><div><span>الإلغاء والرفض</span><b>${K.cancel}٪</b></div><div><span>تنبيهات الأسطول</span><b>${S.list("vehicles").filter(v => vehAlerts(v).length).length}</b></div></div>
+  <h3>أعلى العملاء</h3><table class="tbl sm"><thead><tr><th>العميل</th><th class="n">المفوتر</th></tr></thead><tbody>${Object.entries(byC).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, v]) => `<tr><td>${esc(cust(id).name)}</td><td class="n">${money(v)}</td></tr>`).join("") || `<tr><td colspan="2">—</td></tr>`}</tbody></table>
+  <h3>الطلبات حسب الحالة</h3><table class="tbl sm"><tbody>${Object.entries(st).map(([k, v]) => `<tr><td>${esc(BM.STATUS[k][0])}</td><td class="n">${v}</td></tr>`).join("")}</tbody></table>`);
+}
+
 /* ---------- العرض والتوجيه ---------- */
 let keepScroll = false;
 function render() {
   if (!me) { app.innerHTML = loginView(); return; }
   const h = (location.hash || "").replace(/^#\/?/, ""), [r, id] = h.split("/");
-  const def = me.role === "driver" ? "driver" : me.role === "manager" ? "exec" : "dashboard";
+  const def = me.role === "driver" ? "driver" : me.role === "manager" ? "exec" : me.role === "hr" ? "hr" : "dashboard";
   const R = {
     dashboard: () => can("dashboard") || me.role === "customer" ? dashboardView() : null,
     orders: () => ordersView(), order: () => orderView(id),
@@ -1106,11 +1346,13 @@ function render() {
     reports: () => can("reports.view") ? reportsView() : null,
     settings: () => can("settings.manage") ? settingsView() : null,
     audit: () => can("audit.view") ? auditView() : null,
-    exec: () => can("exec.view") ? execView() : null
+    exec: () => can("exec.view") ? execView() : null,
+    me: () => can("hr.self") ? meView() : null,
+    hr: () => can("hr.manage") ? hrView() : null
   };
   const html = (R[r] || R[def])() || R[def]();
   app.innerHTML = html;
-  mountMaps();
+  mountMaps(); countUp(app);
   if (!keepScroll) window.scrollTo({ top: 0 });
   keepScroll = false;
 }
@@ -1121,7 +1363,7 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   try {
-    if (a === "demo-login") { me = S.get("users", id); sessionStorage.setItem("bm-me", id); lastAct = Date.now(); logAudit("login", "session", { id: me.id, name: me.name }); location.hash = me.role === "driver" ? "#/driver" : me.role === "manager" ? "#/exec" : "#/dashboard"; render(); }
+    if (a === "demo-login") { me = S.get("users", id); sessionStorage.setItem("bm-me", id); lastAct = Date.now(); logAudit("login", "session", { id: me.id, name: me.name }); location.hash = me.role === "driver" ? "#/driver" : me.role === "manager" ? "#/exec" : me.role === "hr" ? "#/hr" : "#/dashboard"; render(); }
     else if (a === "logout") { await logAudit("logout", "session", { id: me.id, name: me.name }); stopShare(); await S.signOut(); me = null; sessionStorage.removeItem("bm-me"); location.hash = ""; render(); }
     else if (a === "reset-demo") { S.reset(); toast("تمت إعادة البيانات التجريبية"); if (me) me = S.get("users", me.id); render(); }
     else if (a === "menu") document.getElementById("side").classList.toggle("open");
@@ -1155,6 +1397,17 @@ document.addEventListener("click", async e => {
     }
     else if (a === "dd-today") { DD = BM.today(); render(); }
     else if (a === "mt-log") maintModal(id);
+    else if (a === "hr-punch") punch();
+    else if (a === "hr-req") reqModal(b.dataset.v);
+    else if (a === "hr-cancel") { const r = S.get("hrreq", id); r.status = "cancelled"; r.history.push({ status: "cancelled", by: me.id, at: BM.now(), note: "" }); await S.put("hrreq", r); toast("تم إلغاء الطلب"); keepScroll = true; render(); }
+    else if (a === "hr-letter") printLetter(id);
+    else if (a === "hr-ok") decideReq(id, "approved");
+    else if (a === "hr-no") decideReq(id, "rejected");
+    else if (a === "hr-emp") hrEmpModal(id);
+    else if (a === "ht") { HT = b.dataset.v; render(); }
+    else if (a === "hr-csv") hrCSV();
+    else if (a === "hr-pdf") hrPDF();
+    else if (a === "rep-pdf") printReport();
     else if (a === "x-sound") { SOUND = !SOUND; localStorage.setItem("bm-sound", SOUND ? "1" : "0"); if (SOUND) beep(); keepScroll = true; render(); }
     else if (a === "x-notif") { if (window.Notification) await Notification.requestPermission(); keepScroll = true; render(); }
     else if (a === "x-full") { const el = document.documentElement; if (!document.fullscreenElement) el.requestFullscreen && el.requestFullscreen(); else document.exitFullscreen(); }
@@ -1179,6 +1432,8 @@ document.addEventListener("change", e => {
   if (t.name === "v" && t.closest(".modal")) { const v = S.get("vehicles", t.value), d = t.closest(".modal").querySelector('[name="d"]'); if (v && v.driverId && d) d.value = v.driverId; }
   if (t.dataset.actChange === "dd") { DD = t.value || BM.today(); render(); }
   if (t.dataset.actChange === "rd") { RD = +t.value; render(); }
+  if (t.dataset.actChange === "hrf") { HRF = t.value; render(); }
+  if (t.dataset.actChange === "hm") { HM = t.value; render(); }
   if (t.dataset.actFile === "backup" && t.files[0]) importBackup(t.files[0]);
   if (t.dataset.af && t.tagName === "SELECT") { AF[t.dataset.af] = t.value; render(); }
   if (NO && t.hasAttribute("data-no") && (t.tagName === "SELECT" || t.type === "checkbox")) { NO[t.name] = t.type === "checkbox" ? t.checked : t.value; if (t.name === "customerId") NO.projectId = ""; render(); }
