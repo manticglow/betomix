@@ -1200,23 +1200,8 @@ addEventListener("hashchange", () => { document.getElementById("side") && docume
 
 /* ---------- البدء ---------- */
 (async () => {
-  /* قفل النسخة التجريبية بعد انتهاء فترة الاطلاع */
-  const LK = (window.BM_CONFIG || {}).locked;
-  if (LK) {
-    const ph = LK.whatsapp || "966596198999", shown = LK.phone || "0596198999";
-    document.title = "انتهت فترة الاطلاع — بيتومكس";
-    document.getElementById("app").innerHTML = `<main class="lock"><div class="lockc">
-      <div class="sdb"><svg viewBox="0 0 232 220" aria-hidden="true"><g transform="translate(4,10)" fill-rule="evenodd" fill="#B8935A"><path d="M 50 40 C 80 18 132 18 158 30 C 174 38 180 52 180 72 L 180 90 C 178 100 172 106 160 110 L 146 118 C 130 126 110 126 94 122 C 74 118 58 130 48 148 C 40 164 32 186 28 200 L 10 200 L 6 184 C 4 140 10 90 26 62 C 32 52 40 46 50 40 Z M 143.5 62 A 5.5 5.5 0 1 0 132.5 62 A 5.5 5.5 0 1 0 143.5 62 Z"/><path d="M 158 68 C 188 74 214 88 224 112 L 216 106 C 202 100 180 102 162 104 L 150 116 Z"/></g></svg><div><b>SHAHEEN</b><span>شاهين ديزاين</span></div></div>
-      <i class="lockdiv"></i>
-      <svg width="120" height="38" viewBox="0 0 1128 362" role="img" aria-label="بيتومكس"><use href="#bm-logo" width="1128" height="551"/></svg>
-      <span class="lockic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-      <h1>تم الانتهاء من الاطلاع على النسخة التجريبية</h1>
-      <p>شكرًا لاهتمامكم بنظام بيتومكس. لتفعيل النظام أو الاستفسار، فضلًا التواصل معنا عبر واتساب.</p>
-      <a class="btn pri lockbtn" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent("السلام عليكم، أرغب بمتابعة نظام بيتومكس")}">${ic("wa", 20)}تواصل واتساب ${shown}</a>
-</div></main>`;
-    const ld = document.getElementById("loader"); if (ld) { ld.classList.add("done"); setTimeout(() => ld.remove(), 500); }
-    return;
-  }
+  /* قفل النسخة التجريبية: تعرضه lock.js على كل الصفحات */
+  if (window.BM_LOCK) { const ld = document.getElementById("loader"); if (ld) ld.remove(); return; }
   try {
     await S.init();
     if (S.mode === "demo") { const id = sessionStorage.getItem("bm-me"); me = id ? S.get("users", id) : null; }

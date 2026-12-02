@@ -7,5 +7,5 @@ fs.mkdirSync(path.join(out, "js", "vendor"), { recursive: true });
 let html = fs.readFileSync(path.join(root, "portal.html"), "utf8");
 html = html.replace('<a class="brand" href="index.html"', '<a class="brand" href="#/dashboard"');
 fs.writeFileSync(path.join(out, "index.html"), html);
-for (const f of ["config.js", "js/data.js", "js/app.js", "js/vendor/qrcode.min.js"]) fs.copyFileSync(path.join(root, f), path.join(out, f));
+for (const f of ["config.js", "lock.js", "js/data.js", "js/app.js", "js/vendor/qrcode.min.js"]) fs.copyFileSync(path.join(root, f), path.join(out, f));
 console.log("www ready");
