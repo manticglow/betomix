@@ -34,7 +34,7 @@ end $$;
 
 -- ٢) جداول البيانات (كل سجل محفوظ كـ JSON مع رقم العميل لصلاحيات العرض)
 do $$ declare t text; begin
-  foreach t in array array['catalog','customers','projects','vehicles','settings','orders','tickets','samples','invoices','payments'] loop
+  foreach t in array array['catalog','customers','projects','vehicles','settings','orders','tickets','samples','invoices','payments','maintenance','stocklog','audit'] loop
     execute format('create table if not exists public.%I (id text primary key, customer_id text, data jsonb not null, updated_at timestamptz default now())', t);
     execute format('alter table public.%I enable row level security', t);
   end loop;
@@ -52,7 +52,7 @@ create policy p_admin on public.profiles for update using (public.my_role() = 'a
 
 do $$ declare t text; begin
   -- جداول مرجعية: الكل يقرأ، الموظفون يكتبون
-  foreach t in array array['catalog','settings','vehicles'] loop
+  foreach t in array array['catalog','settings','vehicles','maintenance','stocklog'] loop
     execute format('drop policy if exists r_all on public.%I', t);
     execute format('create policy r_all on public.%I for select using (auth.uid() is not null)', t);
     execute format('drop policy if exists w_staff on public.%I', t);
@@ -66,6 +66,12 @@ do $$ declare t text; begin
     execute format('create policy w_staff on public.%I for all using (public.is_staff()) with check (public.is_staff())', t);
   end loop;
 end $$;
+
+-- سجل التدقيق: كل مستخدم مسجّل يضيف، والقراءة للإدارة ومدير النظام فقط، ولا تعديل ولا حذف
+drop policy if exists a_ins on public.audit;
+create policy a_ins on public.audit for insert with check (auth.uid() is not null and data->>'by' = auth.uid()::text);
+drop policy if exists a_read on public.audit;
+create policy a_read on public.audit for select using (public.my_role() in ('admin','manager'));
 
 -- العميل يضيف مشاريعه وطلباته ويعدّل طلبه (اعتماد العرض أو الإلغاء)
 drop policy if exists c_ins on public.projects;

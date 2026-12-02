@@ -29,12 +29,14 @@ BM.PERMS = [
   ["fleet.manage", "الأسطول"],
   ["users.manage", "المستخدمين والصلاحيات"],
   ["reports.view", "التقارير"],
-  ["settings.manage", "الإعدادات"]
+  ["settings.manage", "الإعدادات"],
+  ["audit.view", "سجل التدقيق"],
+  ["backup.manage", "النسخ الاحتياطي والتصدير"]
 ];
 const ALL = BM.PERMS.map(p => p[0]);
 BM.DEFAULT_MATRIX = {
   admin: ALL.slice(),
-  manager: ["dashboard", "orders.view_all", "orders.create", "orders.quote", "orders.accept", "orders.approve_credit", "orders.schedule", "orders.cancel", "tickets.manage", "store.prepare", "qc.record", "invoices.manage", "customers.manage", "catalog.manage", "fleet.manage", "reports.view"],
+  manager: ["dashboard", "orders.view_all", "orders.create", "orders.quote", "orders.accept", "orders.approve_credit", "orders.schedule", "orders.cancel", "tickets.manage", "store.prepare", "qc.record", "invoices.manage", "customers.manage", "catalog.manage", "fleet.manage", "reports.view", "audit.view"],
   sales: ["dashboard", "orders.view_all", "orders.create", "orders.quote", "orders.accept", "orders.cancel", "customers.manage", "reports.view"],
   finance: ["dashboard", "orders.view_all", "orders.approve_credit", "orders.cancel", "invoices.manage", "customers.manage", "reports.view"],
   dispatch: ["dashboard", "orders.view_all", "orders.schedule", "tickets.manage", "fleet.manage", "store.prepare"],
@@ -70,12 +72,12 @@ BM.now = () => new Date().toISOString();
 
 /* ---------- البيانات التجريبية ---------- */
 function seed() {
-  const c = [], P = (id, cat, name, unit, price, stock, extra) => c.push(Object.assign({ id, cat, name, unit, price, stock: stock ?? null, active: true }, extra || {}));
+  const c = [], P = (id, cat, name, unit, price, stock, extra) => c.push(Object.assign({ id, cat, name, unit, price, stock: stock ?? null, minStock: stock == null ? null : Math.round(stock * 0.25), active: true }, extra || {}));
   [["c15", 15], ["c20", 20], ["c25", 25], ["c30", 30], ["c35", 35], ["c40", 40], ["c45", 45], ["c50", 50]].forEach(([id, f], i) => P(id, "concrete", "خرسانة C" + f, "م³", 190 + i * 15, null, { fc: f }));
   P("c30src", "concrete", "خرسانة C30 مقاومة للأملاح (SRC)", "م³", 245, null, { fc: 30 });
   P("blk10", "block", "بلوك مفرغ 10 سم", "حبة", 2.2, 18000); P("blk15", "block", "بلوك مفرغ 15 سم", "حبة", 2.7, 14000);
   P("blk20", "block", "بلوك مفرغ 20 سم", "حبة", 3.2, 21000); P("blk20s", "block", "بلوك مصمت 20 سم", "حبة", 4.1, 6000);
-  P("curb", "curb", "بردورة خرسانية", "حبة", 17, 2400);
+  P("curb", "curb", "بردورة خرسانية", "حبة", 17, 450);
   P("int6", "interlock", "انترلوك 6 سم رمادي", "م²", 32, 3500); P("int8", "interlock", "انترلوك 8 سم ملوّن", "م²", 41, 1800);
   P("sand", "aggregate", "رمل مغسول", "م³", 60, 900); P("g38", "aggregate", "بحص 3/8", "م³", 70, 700); P("g34", "aggregate", "بحص 3/4", "م³", 68, 650);
   P("pump", "service", "خدمة مضخة (للصبّة)", "صبّة", 900); P("trans", "service", "نقل منتجات", "رحلة", 250);
@@ -98,15 +100,15 @@ function seed() {
     { id: "prj3", customerId: "cus2", name: "مستودعات — المدن الصناعية", city: "المدينة المنورة", contact: "أ. فهد", phone: "966500000013", map: "", lat: 24.4180, lng: 39.5600 }
   ];
   const vehicles = [
-    { id: "v1", code: "BM-101", type: "mixer", capacity: 10, plate: "", driverId: "u_d1", status: "active" },
-    { id: "v2", code: "BM-102", type: "mixer", capacity: 10, plate: "", driverId: "u_d2", status: "active" },
-    { id: "v3", code: "BM-103", type: "mixer", capacity: 9, plate: "", driverId: null, status: "maintenance" },
-    { id: "v4", code: "BM-P01", type: "pump", capacity: 0, plate: "", driverId: null, status: "active" },
-    { id: "v5", code: "BM-301", type: "flatbed", capacity: 0, plate: "", driverId: "u_d3", status: "active" },
-    { id: "v6", code: "BM-401", type: "tipper", capacity: 18, plate: "", driverId: null, status: "active" }
+    { id: "v1", code: "BM-101", type: "mixer", capacity: 10, plate: "", driverId: "u_d1", status: "active", istimaraExp: BM.today(240), insuranceExp: BM.today(19), inspectionExp: BM.today(150), odometer: 84210, nextServiceKm: 84500 },
+    { id: "v2", code: "BM-102", type: "mixer", capacity: 10, plate: "", driverId: "u_d2", status: "active", istimaraExp: BM.today(300), insuranceExp: BM.today(200), inspectionExp: BM.today(-3), odometer: 61200, nextServiceKm: 70000 },
+    { id: "v3", code: "BM-103", type: "mixer", capacity: 9, plate: "", driverId: null, status: "maintenance", istimaraExp: BM.today(90), insuranceExp: BM.today(120), inspectionExp: BM.today(60), odometer: 120400, nextServiceKm: 120000 },
+    { id: "v4", code: "BM-P01", type: "pump", capacity: 0, plate: "", driverId: null, status: "active", istimaraExp: BM.today(180), insuranceExp: BM.today(180), inspectionExp: BM.today(180), odometer: 40100, nextServiceKm: 45000 },
+    { id: "v5", code: "BM-301", type: "flatbed", capacity: 0, plate: "", driverId: "u_d3", status: "active", istimaraExp: BM.today(400), insuranceExp: BM.today(260), inspectionExp: BM.today(100), odometer: 30500, nextServiceKm: 35000 },
+    { id: "v6", code: "BM-401", type: "tipper", capacity: 18, plate: "", driverId: null, status: "active", istimaraExp: BM.today(25), insuranceExp: BM.today(330), inspectionExp: BM.today(210), odometer: 99800, nextServiceKm: 105000 }
   ];
   const settings = [
-    { id: "company", name: "شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة", brand: "بيتومكس", vatRate: 0.15, whatsapp: "966500000000", quoteDays: 7, mixerDefault: 10, plants: [{ id: "pl1", name: "المصنع الرئيسي — المدن الصناعية", lat: 24.4262, lng: 39.5468 }, { id: "pl2", name: "محطة وادي الفرع", lat: 23.9910, lng: 39.0860 }] },
+    { id: "company", name: "شركة صاب طيبة للخرسانة الجاهزة والمقاولات المحدودة", brand: "بيتومكس", vatNo: "", crNo: "", address: "المدينة المنورة — المدن الصناعية، شارع 87", idleMin: 30, vatRate: 0.15, whatsapp: "966500000000", quoteDays: 7, mixerDefault: 10, plants: [{ id: "pl1", name: "المصنع الرئيسي — المدن الصناعية", lat: 24.4262, lng: 39.5468 }, { id: "pl2", name: "محطة وادي الفرع", lat: 23.9910, lng: 39.0860 }] },
     { id: "perms", matrix: BM.DEFAULT_MATRIX }
   ];
   const orders = [], tickets = [], samples = [], invoices = [], payments = [];
@@ -130,9 +132,17 @@ function seed() {
   payments.push({ id: "p1", invoiceId: "i1", customerId: "cus1", amount: 2000, method: "تحويل بنكي", date: BM.today(-10), ref: "" });
   // طلب 5: موقوف ماليًا
   orders.push({ id: "o5", no: "BM-1004", type: "concrete", customerId: "cus2", projectId: "prj3", element: "أرضية مستودع", items: [{ productId: "c30", qty: 260, price: 230 }], date: BM.today(4), time: "05:30", pump: true, slump: "120", plantId: "pl1", notes: "", status: "credit_hold", createdBy: "u_sales", history: [hist("new", "u_sales"), hist("quoted", "u_sales"), hist("accepted", "u_cus2"), hist("credit_hold", "u_fin", "الطلب يتجاوز الحد الائتماني")] });
-  return { catalog: c, users, customers, projects, vehicles, settings, orders, tickets, samples, invoices, payments };
+  const maintenance = [
+    { id: "m1", vehicleId: "v3", date: BM.today(-2), kind: "إصلاح", desc: "تسريب هيدروليك في الحلة", cost: 2800, odometer: 120400, by: "u_disp" },
+    { id: "m2", vehicleId: "v1", date: BM.today(-40), kind: "صيانة دورية", desc: "تغيير زيت وفلاتر", cost: 950, odometer: 79500, by: "u_disp" }
+  ];
+  const stocklog = [{ id: "sl1", productId: "blk20", date: BM.today(-1), qty: 6000, kind: "إنتاج", note: "إنتاج وردية الصباح", by: "u_store" }];
+  samples.push({ id: "s3", orderId: "o4", ticketId: "t5", cubes: 3, fc: 30, cast: BM.today(-7), r7: null, r28: null });
+  invoices.push({ id: "i0", no: "INV-2998", orderId: "o4", customerId: "cus2", date: BM.today(-75), due: BM.today(-45), issuedAt: new Date(Date.now() - 75 * 864e5).toISOString(), lines: [{ name: "بلوك مفرغ 20 سم", qty: 5000, unit: "حبة", price: 3.2 }], subtotal: 16000, vat: 2400, total: 18400, paid: 8000 });
+  payments.push({ id: "p0", invoiceId: "i0", customerId: "cus2", amount: 8000, method: "شيك", date: BM.today(-50), ref: "" });
+  return { catalog: c, users, customers, projects, vehicles, settings, orders, tickets, samples, invoices, payments, maintenance, stocklog, audit: [] };
 }
-BM.TABLES = ["catalog", "users", "customers", "projects", "vehicles", "settings", "orders", "tickets", "samples", "invoices", "payments"];
+BM.TABLES = ["catalog", "users", "customers", "projects", "vehicles", "settings", "orders", "tickets", "samples", "invoices", "payments", "maintenance", "stocklog", "audit"];
 
 /* ---------- التخزين ---------- */
 const LS = "bm-portal-v2";
@@ -148,8 +158,19 @@ BM.store = {
       let d = null;
       try { d = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) {}
       this.cache = d || seed();
+      this.migrate();
       this.save();
     }
+  },
+  /* ترقية بيانات محفوظة من نسخة سابقة */
+  migrate() {
+    const C = this.cache;
+    ["maintenance", "stocklog", "audit"].forEach(t => { C[t] = C[t] || []; });
+    const pm = (C.settings || []).find(x => x.id === "perms");
+    if (pm && pm.matrix) { pm.matrix.admin = BM.PERMS.map(p => p[0]); if (pm.matrix.manager && !pm.matrix.manager.includes("audit.view")) pm.matrix.manager.push("audit.view"); }
+    const co = (C.settings || []).find(x => x.id === "company");
+    if (co) { co.idleMin = co.idleMin || 30; if (co.vatNo == null) co.vatNo = ""; if (co.crNo == null) co.crNo = ""; if (co.address == null) co.address = ""; }
+    (C.catalog || []).forEach(p => { if (p.minStock === undefined) p.minStock = p.stock == null ? null : Math.round(p.stock * 0.25); });
   },
   save() { if (this.mode === "demo") { try { localStorage.setItem(LS, JSON.stringify(this.cache)); } catch (e) {} } },
   reset() { this.cache = seed(); this.save(); },
@@ -192,6 +213,7 @@ BM.store = {
         this.cache[t] = (data || []).map(r => r.data);
       }
     }
+    this.migrate();
   },
   async signIn(email, password) {
     const { error } = await this.sb.auth.signInWithPassword({ email, password }); if (error) throw error;
