@@ -1200,6 +1200,21 @@ addEventListener("hashchange", () => { document.getElementById("side") && docume
 
 /* ---------- البدء ---------- */
 (async () => {
+  /* قفل النسخة التجريبية بعد انتهاء فترة الاطلاع */
+  const LK = (window.BM_CONFIG || {}).locked;
+  if (LK) {
+    const ph = LK.whatsapp || "966596198999", shown = LK.phone || "0596198999";
+    document.title = "انتهت فترة الاطلاع — بيتومكس";
+    document.getElementById("app").innerHTML = `<main class="lock"><div class="lockc">
+      <svg width="150" height="48" viewBox="0 0 1128 362" role="img" aria-label="بيتومكس"><use href="#bm-logo" width="1128" height="551"/></svg>
+      <span class="lockic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+      <h1>تم الانتهاء من الاطلاع على النسخة التجريبية</h1>
+      <p>شكرًا لاهتمامكم بنظام بيتومكس. لتفعيل النظام أو الاستفسار، فضلًا التواصل معنا عبر واتساب.</p>
+      <a class="btn pri lockbtn" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent("السلام عليكم، أرغب بمتابعة نظام بيتومكس")}">${ic("wa", 20)}تواصل واتساب ${shown}</a>
+      <small>شاهين ديزاين</small></div></main>`;
+    const ld = document.getElementById("loader"); if (ld) { ld.classList.add("done"); setTimeout(() => ld.remove(), 500); }
+    return;
+  }
   try {
     await S.init();
     if (S.mode === "demo") { const id = sessionStorage.getItem("bm-me"); me = id ? S.get("users", id) : null; }
